@@ -1,0 +1,50 @@
+/* Guest landing — the landing document owns its own scroll */
+
+html.guest-landing-mode,
+body.guest-landing-mode {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  height: auto;
+  min-height: 100%;
+  background: #fff;
+}
+
+/* Kill any app chrome scroll traps on the guest route */
+body.guest-landing-mode #root,
+body.guest-landing-mode .app,
+body.guest-landing-mode .site-shell,
+body.guest-landing-mode .main--guest-landing {
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: none !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+body.guest-landing-mode .main.main--guest-landing {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.guest-landing-frame.guest-landing-reference {
+  display: block;
+  width: 100%;
+  height: calc(100dvh - 68px) !important;
+  min-height: 0 !important;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  vertical-align: top;
+}
+
+@media (max-width: 720px) {
+  .guest-landing-frame.guest-landing-reference {
+    height: calc(100dvh - 68px) !important;
+  }
+}

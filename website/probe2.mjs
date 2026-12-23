@@ -1,0 +1,30 @@
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+const chrome = "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const proc = spawn(chrome, ["--headless=new","--remote-debugging-port=9335","--user-data-dir=C:/Temp/wingsaga-shot3","--no-first-run","--hide-scrollbars","about:blank"], { stdio: "ignore" });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+await sleep(2500);
+const targets = await (await fetch("http://127.0.0.1:9335/json/list")).json();
+const page = targets.find((t) => t.type === "page");
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+let id = 0; const pending = new Map();
+ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
+await new Promise((r) => (ws.onopen = r));
+const send = (method, params = {}) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })); });
+await send("Page.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+await send("Page.navigate", { url: "http://localhost:4173/" });
+await sleep(4500);
+const probe = await send("Runtime.evaluate", { expression: `document.querySelector('.menu-toggle')?.click(); 'clicked'`, returnByValue: true });
+console.log(probe.result.result.value);
+await sleep(900);
+const probe2 = await send("Runtime.evaluate", {
+  expression: `(() => {
+    const a = document.querySelector('.mobile-nav-appearance');
+    const r = a.getBoundingClientRect();
+    return getComputedStyle(a).display + ' | show=' + (r.width>0 && r.height>0) + ' | themeActive=' + document.querySelector('.mobile-nav-theme-option.is-active')?.textContent.trim();
+  })()`, returnByValue: true });
+console.log(probe2.result.result.value);
+const shot = await send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync("mobile-check.png", Buffer.from(shot.result.data, "base64"));
+ws.close(); proc.kill();

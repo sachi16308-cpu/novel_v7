@@ -1,0 +1,1362 @@
+/* Final responsive layer. Loaded last so it applies to every route and theme.
+   Breakpoints: phone <= 767px, tablet 768-1120px, desktop >= 1121px. */
+
+/* ---------- Shared safety ---------- */
+html,
+body {
+  overflow-x: clip;
+}
+.main {
+  min-width: 0;
+}
+.main :is(input, textarea, select) {
+  max-width: 100%;
+  min-width: 0;
+}
+.main img,
+.main video {
+  max-width: 100%;
+}
+@media (max-width: 767px) {
+  .main :is(button, a, [role="button"]) {
+    touch-action: manipulation;
+  }
+}
+
+/* ---------- Home: hero empty state + mobile single-card rows ---------- */
+.main .home-page--minimal .discovery-home .discovery-empty-copy h1,
+.main .home-page--minimal .discovery-empty-copy h1 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.main .home-page--minimal .discovery-home .discovery-empty-copy > p,
+.main .home-page--minimal .discovery-empty-copy > p {
+  color: rgba(255, 255, 255, .9) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, .9) !important;
+}
+.main .home-page--minimal .discovery-home .discovery-empty-copy .discovery-button--primary {
+  color: #0b2b22 !important;
+}
+
+@media (min-width: 640px) and (max-width: 767px) {
+  /* Recommended For You on phones renders as the same single-cover rail as
+     other home shelves, so match those card widths and arrow position. */
+  .home-page.home-page--minimal .trending-section--recommended .trending-cell.home-story-card-slot,
+  .home-page.home-page--minimal .trending-section--four-pack .trending-cell.home-story-card-slot,
+  .home-page.home-page--minimal .trending-section .arrow-carousel-track.trending-grid--carousel > .home-story-card-slot:not(.discover-story-item--bento) {
+    flex: 0 0 132px !important;
+    width: 132px !important;
+    max-width: none !important;
+  }
+  .home-page.home-page--minimal .arrow-carousel--inkitt-stories .arrow-carousel-control {
+    top: 102px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .home-page.home-page--minimal .discovery-home--hero-only > .discovery-hero {
+    min-height: 240px !important;
+  }
+  .home-page.home-page--minimal .discover-story-rail > h2,
+  .home-page.home-page--minimal .trending-title,
+  .home-page.home-page--minimal .shelf-header h2,
+  .home-page.home-page--minimal .rl-title,
+  .home-page.home-page--minimal .home-section-heading h2,
+  .home-page.home-page--minimal .continue-reading-heading h2 {
+    font-size: 22px !important;
+    line-height: 28px !important;
+  }
+  .home-page .home-reviews-section .home-review-slide {
+    flex-basis: min(320px, calc(100vw - 40px)) !important;
+    width: min(320px, calc(100vw - 40px)) !important;
+  }
+}
+
+/* ---------- Navbar: responsive drawer (phones and tablets) ---------- */
+@media (max-width: 1120px) {
+  :root { --header-h: 64px; }
+  /* Override higher-specificity shared header rules (professional-theme.css)
+     so the compact 64px bar and drawer offsets stay consistent. */
+  :root .site-header.site-header--pro,
+  :root .site-header.site-header--home {
+    height: 64px !important;
+    min-height: 64px !important;
+  }
+  :root .site-header--pro .header-bar,
+  :root .site-header--home .header-bar,
+  :root .site-header--pro.is-scrolled .header-bar,
+  :root .site-header--home.is-scrolled .header-bar {
+    height: 64px !important;
+    min-height: 64px !important;
+  }
+  :root .site-header.site-header--pro .nav-links,
+  :root .site-header.site-header--pro #primary-navigation {
+    top: 64px !important;
+    height: calc(100dvh - 64px) !important;
+    max-height: calc(100dvh - 64px) !important;
+  }
+  .site-header.site-header--pro {
+    height: 64px !important;
+    min-height: 64px !important;
+    z-index: 400 !important;
+  }
+  .site-header--pro .header-bar {
+    height: 64px !important;
+    min-height: 64px !important;
+    padding-inline: 14px !important;
+    gap: 10px !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+  .site-header--pro .menu-toggle {
+    display: grid !important;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 1px solid var(--site-line) !important;
+    border-radius: 13px !important;
+    background: var(--site-card) !important;
+    color: var(--site-ink) !important;
+    position: relative;
+    z-index: 420 !important;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  .site-header--pro .menu-toggle:hover {
+    border-color: color-mix(in srgb, var(--site-brand) 38%, var(--site-line)) !important;
+    background: color-mix(in srgb, var(--site-brand) 9%, var(--site-card)) !important;
+    color: var(--site-brand) !important;
+  }
+  .site-header--pro .menu-toggle svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .site-header--pro .logo {
+    gap: 8px;
+    min-width: 0;
+  }
+  .site-header--pro .logo-mark {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+    border-radius: 10px;
+  }
+  .site-header--pro .header-brand-name {
+    font-size: 1.06rem;
+    font-weight: 760;
+    letter-spacing: -.03em;
+    white-space: nowrap;
+  }
+  .site-header--pro .header-actions {
+    margin-left: auto !important;
+    gap: 6px !important;
+  }
+  .site-header--pro .header-actions :is(.header-theme-toggle, .header-icon-link, .header-profile-link, .header-more-toggle, .header-write-link) {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    flex-basis: 38px;
+    border-radius: 12px !important;
+  }
+  .site-header--pro .header-write-label,
+  .site-header--pro .header-search.desktop-only {
+    display: none !important;
+  }
+
+  /* Drawer panel: slides in below the header with a soft glass surface. */
+  .site-header.site-header--pro .nav-links,
+  .site-header.site-header--pro #primary-navigation {
+    position: fixed !important;
+    top: 64px !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: 0 !important;
+    z-index: 390 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    width: min(380px, 88vw) !important;
+    max-width: 88vw !important;
+    height: calc(100dvh - 64px) !important;
+    max-height: calc(100dvh - 64px) !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 18px 16px calc(24px + env(safe-area-inset-bottom)) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    border: 1px solid var(--site-line) !important;
+    border-top: 0 !important;
+    border-left: 0 !important;
+    border-radius: 0 20px 20px 0 !important;
+    background:
+      radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--site-brand) 13%, transparent), transparent 55%),
+      var(--site-nav) !important;
+    box-shadow: 22px 28px 60px rgba(8, 24, 17, .28) !important;
+    transform: translateX(-105%) !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition:
+      transform .3s cubic-bezier(.2, .8, .2, 1),
+      opacity .22s ease,
+      visibility .3s !important;
+  }
+  .site-header.site-header--pro .nav-links.open,
+  .site-header.site-header--pro #primary-navigation.open {
+    left: 0 !important;
+    transform: translateX(0) !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  .site-header--pro .nav-backdrop.is-open {
+    position: fixed;
+    inset: 0;
+    z-index: 380 !important;
+    display: block;
+    width: 100%;
+    height: 100dvh;
+    border: 0;
+    background: rgba(8, 20, 15, .42);
+    backdrop-filter: blur(4px);
+  }
+
+  /* Drawer heading card. */
+  .site-header--pro .nav-links .mobile-nav-heading {
+    display: grid !important;
+    gap: 6px;
+    margin: 0 0 6px;
+    padding: 16px !important;
+    border: 1px solid color-mix(in srgb, var(--site-brand) 20%, var(--site-line)) !important;
+    border-radius: 16px !important;
+    background:
+      radial-gradient(130% 150% at 100% 0%, color-mix(in srgb, var(--site-brand) 22%, transparent), transparent 58%),
+      color-mix(in srgb, var(--site-brand) 7%, var(--site-card)) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3);
+  }
+  .site-header--pro .nav-links .mobile-nav-kicker {
+    color: var(--site-brand) !important;
+    font-size: .6rem !important;
+    font-weight: 800;
+    letter-spacing: .16em;
+  }
+  .site-header--pro .nav-links .mobile-nav-heading strong {
+    color: var(--site-ink) !important;
+    font-size: 1.12rem !important;
+    font-weight: 750;
+    line-height: 1.3;
+    letter-spacing: -.02em;
+  }
+  .site-header--pro .nav-links .mobile-nav-heading small {
+    color: var(--site-muted) !important;
+    font-size: .8rem;
+    line-height: 1.45;
+  }
+
+  /* Drawer links as tactile cards with an accent marker. */
+  .site-header--pro .nav-links > a {
+    position: relative;
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 12px;
+    width: 100% !important;
+    min-height: 50px !important;
+    padding: 0 14px !important;
+    border: 1px solid color-mix(in srgb, var(--site-line) 78%, transparent) !important;
+    border-radius: 14px !important;
+    background: color-mix(in srgb, var(--site-card) 70%, var(--site-nav)) !important;
+    color: var(--site-ink) !important;
+    font-size: .94rem !important;
+    font-weight: 650 !important;
+    text-decoration: none;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .28) inset;
+    transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease !important;
+  }
+  .site-header--pro .nav-links > a::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--site-muted) 42%, transparent);
+    transition: background .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  .site-header.site-header--pro .nav-links > a::after,
+  .site-header.site-header--pro .nav-links > a:hover::after,
+  .site-header.site-header--pro .nav-links > a.active::after,
+  .site-header.site-header--pro .nav-links > a:focus-visible::after {
+    display: none !important;
+    opacity: 0 !important;
+  }
+  .site-header--pro .nav-links > a:hover,
+  .site-header--pro .nav-links > a:focus-visible {
+    border-color: color-mix(in srgb, var(--site-brand) 34%, var(--site-line)) !important;
+    background: color-mix(in srgb, var(--site-brand) 10%, var(--site-card)) !important;
+    color: var(--site-brand) !important;
+    transform: translateX(2px);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--site-brand) 12%, transparent);
+  }
+  .site-header--pro .nav-links > a:hover::before,
+  .site-header--pro .nav-links > a.active::before {
+    background: currentColor;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--site-brand) 16%, transparent);
+  }
+  .site-header--pro .nav-links > a.active {
+    border-color: transparent !important;
+    background: linear-gradient(130deg, var(--site-brand), var(--site-brand-strong)) !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 22px color-mix(in srgb, var(--site-brand) 28%, transparent) !important;
+  }
+  .site-header--pro .nav-links > a.active::before {
+    background: #ffffff;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, .22);
+  }
+
+  .site-header--pro .nav-links > .nav-genres-dropdown {
+    display: block !important;
+    width: 100% !important;
+  }
+  .site-header--pro .nav-links > .nav-genres-dropdown > .nav-dropdown-btn {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 12px;
+    width: 100% !important;
+    min-height: 50px !important;
+    padding: 0 14px !important;
+    border: 1px solid color-mix(in srgb, var(--site-line) 78%, transparent) !important;
+    border-radius: 14px !important;
+    background: color-mix(in srgb, var(--site-card) 70%, var(--site-nav)) !important;
+    color: var(--site-ink) !important;
+    font-size: .94rem !important;
+    font-weight: 650 !important;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .28) inset;
+  }
+  .site-header--pro .nav-links > .nav-genres-dropdown > .nav-dropdown-btn::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-right: 4px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--site-muted) 42%, transparent);
+  }
+  .site-header--pro .nav-links > .nav-genres-dropdown > .nav-dropdown-btn::after {
+    display: none !important;
+  }
+  .site-header--pro .nav-links > .nav-genres-dropdown.open > .nav-dropdown-btn,
+  .site-header--pro .nav-links > .nav-genres-dropdown > .nav-dropdown-btn:hover {
+    border-color: color-mix(in srgb, var(--site-brand) 34%, var(--site-line)) !important;
+    background: color-mix(in srgb, var(--site-brand) 10%, var(--site-card)) !important;
+    color: var(--site-brand) !important;
+  }
+  .site-header--pro .nav-genres-dropdown .nav-genre-chevron {
+    margin-left: auto;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--site-card);
+    color: var(--site-muted);
+    font-size: .9rem;
+    transition: transform .2s ease, background .2s ease, color .2s ease;
+  }
+  .site-header--pro .nav-genres-dropdown.open .nav-genre-chevron {
+    transform: rotate(180deg);
+    background: color-mix(in srgb, var(--site-brand) 14%, var(--site-card));
+    color: var(--site-brand);
+  }
+  .site-header--pro .nav-genres-panel {
+    position: static !important;
+    display: none !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin-top: 6px !important;
+    padding: 8px !important;
+    border: 1px solid var(--site-line) !important;
+    border-radius: 14px !important;
+    background: var(--site-surface) !important;
+    box-shadow: none !important;
+  }
+  .site-header--pro .nav-genres-dropdown.open .nav-genres-panel {
+    display: grid !important;
+  }
+  .site-header--pro .nav-genres-panel a {
+    display: flex;
+    align-items: center;
+    min-height: 40px !important;
+    padding: 8px 10px !important;
+    border-radius: 10px !important;
+    background: var(--site-card);
+    color: var(--site-ink) !important;
+    font-size: .8rem !important;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .site-header--pro .nav-genres-panel a:hover,
+  .site-header--pro .nav-genres-panel a:focus-visible {
+    background: color-mix(in srgb, var(--site-brand) 12%, var(--site-card)) !important;
+    color: var(--site-brand) !important;
+  }
+
+  /* Drawer search. */
+  .site-header--pro .nav-search.mobile-only {
+    display: flex !important;
+    align-items: center;
+    gap: 6px;
+    width: 100% !important;
+    margin: 4px 0 0 !important;
+    padding: 5px !important;
+    border: 1px solid var(--site-line) !important;
+    border-radius: 16px !important;
+    background: var(--site-surface) !important;
+    box-sizing: border-box;
+  }
+  .site-header--pro .nav-search.mobile-only select {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 6px;
+    border: 1px solid var(--site-line) !important;
+    border-radius: 11px !important;
+    background: var(--site-card) !important;
+    color: var(--site-ink) !important;
+    font-size: .76rem;
+    font-weight: 650;
+  }
+  .site-header--pro .nav-search.mobile-only .search-history-field {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .site-header--pro .nav-search.mobile-only input {
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--site-ink) !important;
+    font-size: .88rem;
+  }
+  .site-header--pro .nav-search.mobile-only .search-icon-btn {
+    display: grid;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border: 0;
+    border-radius: 12px;
+    background: var(--site-brand);
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .site-header--pro .nav-search.mobile-only .search-icon-btn svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+  }
+
+  /* Drawer account actions. */
+  .site-header--pro .nav-auth.mobile-only {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 8px !important;
+    width: 100%;
+    margin-top: auto !important;
+    padding-top: 14px !important;
+    border-top: 1px solid var(--site-line) !important;
+  }
+  .site-header--pro .nav-auth.mobile-only .btn {
+    display: inline-flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 14px !important;
+    font-size: .88rem;
+    font-weight: 700;
+  }
+  .site-header--pro .nav-auth.mobile-only .btn-primary {
+    background: linear-gradient(120deg, var(--site-brand), var(--site-brand-strong)) !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 20px color-mix(in srgb, var(--site-brand) 26%, transparent);
+  }
+  .site-header--pro .nav-auth.mobile-only .btn-ghost {
+    border: 1px solid var(--site-line) !important;
+    background: var(--site-card) !important;
+    color: var(--site-ink) !important;
+  }
+  .site-header--pro .nav-auth.mobile-only > .btn:only-child {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .site-header--pro .header-bar {
+    gap: 6px !important;
+    padding-inline: 8px !important;
+  }
+  .site-header--pro .menu-toggle {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+  }
+  .site-header--pro .logo-mark {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+  .site-header--pro .header-brand-name {
+    font-size: .92rem;
+  }
+  .site-header--pro .header-actions {
+    gap: 3px !important;
+  }
+  .site-header--pro .header-actions :is(.header-theme-toggle, .header-icon-link, .header-profile-link, .header-more-toggle, .header-write-link) {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    flex-basis: 32px;
+  }
+  .site-header--pro .nav-links,
+  .site-header.site-header--pro #primary-navigation {
+    width: min(330px, 92vw) !important;
+    max-width: 92vw !important;
+    padding-inline: 12px !important;
+  }
+}
+
+/* ---------- Community hero contrast ---------- */
+.main .community-hero {
+  background: linear-gradient(115deg, #0E5A46 0%, #16785F 52%, #0B3B30 100%) !important;
+  border-radius: 16px;
+}
+.main .community-hero h1,
+.main .community-page .community-hero h1 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.main .community-hero .community-hero-copy p,
+.main .community-hero .community-hero-stats {
+  color: rgba(255, 255, 255, .9) !important;
+}
+:root:not([data-theme="dark"]) .app-shell .main .community-page.page-shell .community-hero .community-hero-copy p,
+:root:not([data-theme="dark"]) .app-shell .main .community-page.page-shell .community-hero .community-hero-stats {
+  color: rgba(255, 255, 255, .92) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, .92) !important;
+}
+:root:not([data-theme="dark"]) .app-shell .main .community-page.page-shell .community-hero .community-hero-stats strong {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.main .community-hero .community-hero-stats strong {
+  color: #ffffff !important;
+}
+@media (max-width: 760px) {
+  .main .community-hero {
+    padding: 26px 20px 84px;
+  }
+  .main .community-hero .community-hero-copy {
+    max-width: 100%;
+  }
+  .main .community-hero h1 {
+    font-size: clamp(2rem, 9vw, 2.7rem);
+    line-height: 1.08;
+  }
+  .main .community-hero .community-hero-stats {
+    position: absolute;
+    right: 20px;
+    bottom: 18px;
+    left: 20px;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .main .community-hero .community-hero-mark {
+    right: -24px;
+    bottom: -20px;
+    width: 118px;
+    opacity: .38;
+  }
+}
+
+/* ---------- Login page hero legibility ---------- */
+.ws-auth__hero-title {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.ws-auth__hero-title em {
+  color: #8ef5c6 !important;
+  -webkit-text-fill-color: #8ef5c6 !important;
+}
+.ws-auth__hero-sub,
+.ws-auth__brand,
+.ws-auth__brand-name {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.ws-auth__hero-sub {
+  white-space: normal !important;
+}
+.ws-auth__hero-overlay {
+  background:
+    linear-gradient(180deg, rgba(3, 22, 16, .58) 0%, rgba(3, 22, 16, .3) 42%, rgba(3, 22, 16, .78) 100%) !important;
+}
+@media (max-width: 960px) {
+  .ws-auth__hero {
+    min-height: 230px;
+  }
+  .ws-auth__hero-content {
+    padding: 18px 20px 22px !important;
+  }
+  .ws-auth__hero-copy {
+    margin: 10px 0 0 !important;
+  }
+}
+@media (max-width: 600px) {
+  .ws-auth__hero {
+    min-height: 212px;
+  }
+  .ws-auth__hero-title {
+    font-size: clamp(1.7rem, 8vw, 2.2rem) !important;
+    line-height: 1.1 !important;
+  }
+  .ws-auth__hero-sub {
+    margin-top: 8px !important;
+    font-size: .9rem !important;
+  }
+  .ws-auth__panel {
+    padding: 16px 16px 26px !important;
+  }
+}
+
+/* ---------- Account: stack label and select on phones ---------- */
+.main .account-section .toggle-row > span {
+  min-width: 0;
+}
+.main .account-section .toggle-row select {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .main .account-section .toggle-row:has(select) {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 13px 14px;
+  }
+  .main .account-section .toggle-row:has(select) > span,
+  .main .account-section .toggle-row:has(select) > select {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* ---------- Tag page tabs: wrap instead of clipping on phones ---------- */
+@media (max-width: 680px) {
+  .ws-tag .ws-tag-tabbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px 0 8px;
+    overflow-x: visible;
+  }
+  .ws-tag .ws-tag-tab {
+    min-height: 42px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+  .ws-tag .ws-tag-heading {
+    padding: 18px 0 12px;
+  }
+}
+
+/* ---------- Manage stories toolbar on phones ---------- */
+@media (max-width: 600px) {
+  .manage-page-inkitt .manage-toolbar {
+    padding-inline: 10px;
+  }
+  .manage-page-inkitt .manage-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+  }
+  .manage-page-inkitt .manage-tabs button {
+    justify-content: center;
+    gap: 5px;
+    min-height: 42px;
+    padding: 0 6px;
+    font-size: .74rem;
+    border-radius: 10px 10px 0 0;
+  }
+  .manage-page-inkitt .manage-tabs button span {
+    min-width: 18px;
+    padding: 1px 5px;
+    font-size: .64rem;
+  }
+}
+
+/* ---------- Shared page polish on small screens ---------- */
+@media (max-width: 767px) {
+  .main > .page-shell,
+  .main > .container.page:not(.narrow) {
+    padding-block: 24px 48px;
+  }
+  .main .page-header,
+  .main .genre-page-header {
+    margin-bottom: 20px;
+  }
+  .main .page-header h1,
+  .main .genre-page-header h1,
+  .main .page-shell > header h1,
+  .main .container.page > header h1,
+  .main .profile-heading h1,
+  .main .library-heading h1 {
+    font-size: clamp(1.9rem, 8vw, 2.35rem) !important;
+    line-height: 1.1 !important;
+  }
+  .main .page-header p,
+  .main .page-header .meta {
+    font-size: .9rem;
+    line-height: 1.55;
+  }
+  .main .profile-tabs,
+  .main .library-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .main .profile-tabs::-webkit-scrollbar,
+  .main .library-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .main .profile-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .main .auth-card,
+  .main .modal-card,
+  .main .dialog-card {
+    width: min(100% - 24px, 420px) !important;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+  .main .share-dialog,
+  .main .signout-dialog {
+    width: min(100% - 24px, 420px) !important;
+  }
+  .main .notification-empty,
+  .main .manage-empty,
+  .main .empty-state {
+    padding: 28px 18px;
+  }
+  .main .contest-hero,
+  .main .writer-hero {
+    border-radius: 16px;
+  }
+  .main .contest-hero-feature {
+    max-width: 100%;
+  }
+  .main .footer-grid {
+    gap: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .main > .page-shell,
+  .main > .container.page:not(.narrow) {
+    width: calc(100% - 28px) !important;
+  }
+  .main .btn {
+    max-width: 100%;
+  }
+  .main .profile-actions-bar {
+    flex-wrap: wrap;
+  }
+  .main .profile-actions-bar .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .main .story-setup-cover-card {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ---------- Chapter reader + story pages on phones ---------- */
+@media (max-width: 767px) {
+  .main .reader-paragraphs {
+    width: 100%;
+    padding-inline: 2px;
+  }
+  .main .story-title {
+    font-size: clamp(1.7rem, 8vw, 2.1rem);
+  }
+  .main .story-inkitt-body {
+    width: calc(100% - 28px);
+    gap: 18px;
+  }
+  .main .review-page .review-layout {
+    width: calc(100% - 28px);
+  }
+}
+
+/* ---------- Landscape phones: keep drawer usable ---------- */
+@media (max-width: 1120px) and (max-height: 520px) {
+  .site-header--pro .nav-links,
+  .site-header.site-header--pro #primary-navigation {
+    padding-top: 12px !important;
+  }
+  .site-header--pro .nav-links .mobile-nav-heading {
+    padding: 12px !important;
+  }
+  .site-header--pro .nav-links > a,
+  .site-header--pro .nav-links > .nav-genres-dropdown > .nav-dropdown-btn {
+    min-height: 44px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header--pro .nav-links,
+  .site-header.site-header--pro #primary-navigation {
+    transition: none !important;
+  }
+}
+
+/* ---------- Drawer: profile card, close button, write CTA, appearance ---------- */
+@media (max-width: 1120px) {
+  /* The drawer holds these actions on phones, so keep the top bar clean. */
+  .site-header--pro .header-actions :is(.header-theme-toggle, .header-profile-link, .header-more, .header-write-menu) {
+    display: none !important;
+  }
+
+  /* Top row: profile card + dedicated close button. */
+  .site-header--pro .nav-links .mobile-nav-top {
+    display: flex !important;
+    order: -2;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+  }
+  :root body .site-header--pro .nav-links .mobile-nav-profile {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--site-brand) 20%, var(--site-line)) !important;
+    border-radius: 16px;
+    background:
+      radial-gradient(130% 150% at 100% 0%, color-mix(in srgb, var(--site-brand) 18%, transparent), transparent 58%),
+      color-mix(in srgb, var(--site-brand) 7%, var(--site-card)) !important;
+    color: var(--site-ink) !important;
+    text-decoration: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3);
+    transition: border-color .18s ease, background .18s ease, transform .18s ease;
+  }
+  :root body .site-header--pro .nav-links a.mobile-nav-profile:hover,
+  :root body .site-header--pro .nav-links a.mobile-nav-profile:focus-visible {
+    border-color: color-mix(in srgb, var(--site-brand) 40%, var(--site-line)) !important;
+    background:
+      radial-gradient(130% 150% at 100% 0%, color-mix(in srgb, var(--site-brand) 22%, transparent), transparent 58%),
+      color-mix(in srgb, var(--site-brand) 10%, var(--site-card)) !important;
+    transform: translateY(-1px);
+  }
+  .site-header--pro .nav-links .mobile-nav-avatar {
+    display: grid;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--site-brand), var(--site-brand-strong));
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 800;
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--site-brand) 26%, transparent);
+  }
+  .site-header--pro .nav-links .mobile-nav-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .site-header--pro .nav-links .mobile-nav-avatar svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .site-header--pro .nav-links .mobile-nav-profile-copy {
+    display: grid;
+    min-width: 0;
+    gap: 1px;
+  }
+  .site-header--pro .nav-links .mobile-nav-profile-copy strong {
+    overflow: hidden;
+    color: var(--site-ink) !important;
+    font-size: .92rem;
+    font-weight: 750;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .site-header--pro .nav-links .mobile-nav-profile-copy small {
+    overflow: hidden;
+    color: var(--site-muted) !important;
+    font-size: .72rem;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .site-header--pro .nav-links .mobile-nav-profile-chevron {
+    margin-left: auto;
+    color: var(--site-brand);
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .site-header--pro .nav-links .mobile-nav-close {
+    display: grid;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid var(--site-line);
+    border-radius: 14px;
+    background: var(--site-card);
+    color: var(--site-ink);
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+  }
+  .site-header--pro .nav-links .mobile-nav-close:hover,
+  .site-header--pro .nav-links .mobile-nav-close:focus-visible {
+    border-color: color-mix(in srgb, var(--site-brand) 38%, var(--site-line));
+    background: color-mix(in srgb, var(--site-brand) 10%, var(--site-card));
+    color: var(--site-brand);
+    transform: rotate(90deg);
+  }
+  .site-header--pro .nav-links .mobile-nav-close svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Prominent write CTA with a pencil icon. */
+  :root body .site-header--pro .nav-links > a.mobile-nav-write::before,
+  :root body .site-header--pro .nav-links > a.mobile-nav-write::after {
+    display: none !important;
+    content: none !important;
+  }
+  :root body .site-header--pro .nav-links > a.mobile-nav-write {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    width: 100% !important;
+    min-height: 50px !important;
+    padding: 0 16px !important;
+    border: 1px solid transparent !important;
+    border-radius: 14px !important;
+    background: linear-gradient(120deg, var(--site-brand), var(--site-brand-strong)) !important;
+    color: #ffffff !important;
+    font-size: .94rem !important;
+    font-weight: 750 !important;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 12px 24px color-mix(in srgb, var(--site-brand) 26%, transparent);
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+  }
+  :root body .site-header--pro .nav-links > a.mobile-nav-write:hover,
+  :root body .site-header--pro .nav-links > a.mobile-nav-write:focus-visible {
+    background: linear-gradient(120deg, var(--site-brand), var(--site-brand-strong)) !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+    box-shadow: 0 16px 30px color-mix(in srgb, var(--site-brand) 34%, transparent);
+    filter: brightness(1.04);
+  }
+  .site-header--pro .nav-links > a.mobile-nav-write svg {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  :root body .site-header--pro .nav-links > a.mobile-nav-write .mobile-nav-write-arrow {
+    margin-left: auto;
+    font-size: 1.05rem;
+    opacity: .9;
+  }
+
+  /* Appearance switch: light / dark. */
+  .site-header--pro .nav-links .mobile-nav-appearance {
+    display: grid !important;
+    gap: 8px;
+    width: 100%;
+    margin-top: 4px;
+    padding: 12px;
+    border: 1px solid var(--site-line);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--site-card) 70%, var(--site-nav));
+  }
+  .site-header--pro .nav-links .mobile-nav-section-label {
+    color: var(--site-muted) !important;
+    font-size: .62rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .site-header--pro .nav-links .mobile-nav-theme-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--site-surface);
+  }
+  .site-header--pro .nav-links .mobile-nav-theme-option {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--site-muted);
+    font-size: .82rem;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+  }
+  .site-header--pro .nav-links .mobile-nav-theme-option svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .site-header--pro .nav-links .mobile-nav-theme-option:hover {
+    color: var(--site-ink);
+  }
+  .site-header--pro .nav-links .mobile-nav-theme-option.is-active {
+    background: var(--site-card);
+    color: var(--site-brand);
+    box-shadow: 0 4px 12px rgba(8, 24, 17, .12);
+  }
+  .site-header--pro .nav-links .mobile-nav-theme-option.is-active svg {
+    stroke: var(--site-brand);
+  }
+}
+
+/* ---------- Desktop: drawer-only blocks stay out of the nav bar ---------- */
+@media (min-width: 1121px) {
+  .site-header .nav-links :is(.mobile-nav-top, .mobile-nav-heading, a.mobile-nav-write, .mobile-nav-appearance, .mobile-nav-close) {
+    display: none !important;
+  }
+}
+
+/* ---------- Story card views: gray on light, bright on dark ---------- */
+:root body #root .main .book-card-stats,
+:root body #root .main .book-card-stats > span,
+:root body #root .main .book-card-stats > span:last-child,
+:root body #root .main .book-card-stats > span:only-child,
+:root body #root .main .home-page .book-card-stats span:last-child,
+:root body #root .main .book-view-icon,
+:root body #root .main .story-pack-views,
+:root body #root .main .story-pack-views svg {
+  color: #6B7280 !important;
+  fill: currentColor !important;
+}
+:root[data-theme="dark"] body #root .main .book-card-stats,
+:root[data-theme="dark"] body #root .main .book-card-stats > span,
+:root[data-theme="dark"] body #root .main .book-card-stats > span:last-child,
+:root[data-theme="dark"] body #root .main .book-card-stats > span:only-child,
+:root[data-theme="dark"] body #root .main .home-page .book-card-stats span:last-child,
+:root[data-theme="dark"] body #root .main .book-view-icon,
+:root[data-theme="dark"] body #root .main .story-pack-views,
+:root[data-theme="dark"] body #root .main .story-pack-views svg {
+  color: #E8EDEA !important;
+  fill: currentColor !important;
+}
+
+/* ---------- Story book grids: 3 columns, row by row (Profile, Author, Library, Write) ---------- */
+/* Tablet and phone only: desktop keeps the home-page card size. */
+@media (max-width: 900px) {
+:root body #root .main .profile-page .profile-story-grid,
+:root body #root .main .profile-page .profile-story-grid--home-pack,
+:root body #root .main .profile-page.author-public-page .profile-story-grid--home-pack,
+:root body #root .main .writer-story-list.profile-story-grid--home-pack,
+:root body #root .main .library-page .library-completed-grid.profile-story-grid--home-pack,
+:root body #root .main .library-page .profile-page.library-completed-as-profile .library-completed-grid.profile-story-grid--home-pack {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  justify-content: stretch !important;
+  justify-items: stretch !important;
+  align-items: start !important;
+  gap: clamp(10px, 2.2vw, 24px) !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-inline: 0 !important;
+  padding-inline: 0 !important;
+  box-sizing: border-box !important;
+}
+
+:root body #root .main .profile-page .profile-story-grid > .profile-home-story-slot.home-story-card-slot,
+:root body #root .main .profile-page.author-public-page .profile-story-grid--home-pack > .profile-home-story-slot,
+:root body #root .main .writer-story-list.profile-story-grid--home-pack > .profile-home-story-slot.home-story-card-slot,
+:root body #root .main .library-page .library-completed-grid > .profile-home-story-slot,
+:root body #root .main .library-page .library-completed-grid > .library-completed-slot,
+:root body #root .main .library-page .profile-page.library-completed-as-profile .library-completed-grid > .library-completed-slot,
+:root body #root .main .library-page .profile-page.library-completed-as-profile .library-completed-grid > .profile-home-story-slot {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  flex: 1 1 auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+:root body #root .main .profile-page .profile-story-grid--home-pack > :is(.writer-list-message, .writer-list-empty, .profile-empty, .author-public-empty) {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+
+/* The library Completed grid has a taller card chrome than Profile. Keep the
+   3-column layout and let each cover fill its cell. */
+:root body #root .main .library-page .library-completed-grid .book-cover-wrap,
+:root body #root .main .library-page .profile-page.library-completed-as-profile .library-completed-grid .book-cover-wrap {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 2 / 3 !important;
+}
+
+/* Card typography scales gently with the wider 3-column cards. */
+:root body #root .main .profile-story-grid--home-pack .profile-home-story-slot .book-title,
+:root body #root .main .library-page .library-completed-grid .book-title {
+  font-size: clamp(.74rem, .45vw + .56rem, .98rem) !important;
+  line-height: 1.28 !important;
+}
+:root body #root .main .profile-story-grid--home-pack .profile-home-story-slot .book-author,
+:root body #root .main .library-page .library-completed-grid .book-author {
+  font-size: clamp(.64rem, .35vw + .5rem, .8rem) !important;
+}
+:root body #root .main .profile-story-grid--home-pack .profile-home-story-slot .book-card-stats,
+:root body #root .main .profile-story-grid--home-pack .profile-home-story-slot :is(.book-tag-chip, .book-status-chip),
+:root body #root .main .library-page .library-completed-grid .book-card-stats,
+:root body #root .main .library-page .library-completed-grid :is(.book-tag-chip, .book-status-chip) {
+  font-size: clamp(.6rem, .3vw + .48rem, .74rem) !important;
+}
+:root body #root .main .profile-story-grid--home-pack .profile-home-story-slot .book-meta,
+:root body #root .main .library-page .library-completed-grid .book-meta {
+  grid-template-rows: 2.55em 1.35em 1.25em 1.3em !important;
+}
+
+/* Keep the loading skeletons aligned with the 3-column grid. */
+:root body #root .main .profile-page .profile-story-skeleton-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: clamp(10px, 2.2vw, 24px) !important;
+}
+
+@media (max-width: 420px) {
+  :root body #root .main .profile-page .profile-story-grid,
+  :root body #root .main .profile-page .profile-story-grid--home-pack,
+  :root body #root .main .profile-page.author-public-page .profile-story-grid--home-pack,
+  :root body #root .main .writer-story-list.profile-story-grid--home-pack,
+  :root body #root .main .library-page .library-completed-grid.profile-story-grid--home-pack,
+  :root body #root .main .library-page .profile-page.library-completed-as-profile .library-completed-grid.profile-story-grid--home-pack,
+  :root body #root .main .profile-page .profile-story-skeleton-grid {
+    gap: 10px 8px !important;
+  }
+}
+} /* end max-width: 900px story grid */
+
+/* ---------- Library page: keep the full-bleed hero inside the page ---------- */
+.main .library-page .library-saved-library {
+  overflow-x: clip;
+}
+
+@media (max-width: 700px) {
+  .main .library-page .library-genre-hero {
+    height: 320px !important;
+    padding: 22px 16px !important;
+  }
+  .main .library-page .library-saved-library {
+    border-radius: 18px !important;
+    padding-inline: 14px !important;
+  }
+  .main .library-page .library-tabs {
+    gap: 6px !important;
+  }
+  .main .library-page .library-tabs .profile-tab {
+    min-height: 44px !important;
+    padding-inline: 12px !important;
+    font-size: .84rem !important;
+  }
+  .main .library-page .library-saved-heading {
+    gap: 10px;
+  }
+  .main .library-page .library-saved-heading h2 {
+    font-size: clamp(1.45rem, 6vw, 1.9rem) !important;
+  }
+}
+
+/* ---------- Author public page: actions stay inside the card on phones ---------- */
+@media (max-width: 520px) {
+  .main .profile-page.author-public-page .profile-heading-actions,
+  .main .profile-page .profile-heading-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .main .profile-page.author-public-page .profile-heading-actions .btn,
+  .main .profile-page.author-public-page .author-notification-toggle,
+  .main .profile-page .profile-heading-actions .btn {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+  }
+  .main .profile-page.author-public-page .profile-metric-chips,
+  .main .profile-page .profile-metric-chips {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+}
+
+/* ---------- Account page ---------- */
+@media (max-width: 480px) {
+  .main .account-page .more-hero {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    padding: 18px 16px !important;
+    margin-bottom: 22px !important;
+  }
+  .main .account-page .more-avatar {
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 14px !important;
+    font-size: 1.2rem !important;
+  }
+  .main .account-page .more-hero-copy h1 {
+    font-size: clamp(1.4rem, 7vw, 1.8rem) !important;
+    line-height: 1.15 !important;
+    overflow-wrap: anywhere;
+  }
+  .main .account-page .more-hero-copy p {
+    font-size: .84rem;
+    overflow-wrap: anywhere;
+  }
+  .main .account-page .more-hero-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  /* Stop the copy block flex-basis from creating a tall empty gap when stacked. */
+  .main .account-page .account-danger {
+    gap: 14px !important;
+    padding: 18px 16px !important;
+  }
+  .main .account-page .account-danger-copy {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+  }
+  .main .account-page .account-danger-actions .btn {
+    flex: 1 1 100% !important;
+    justify-content: center;
+  }
+  .main .account-page .more-signout {
+    padding: 18px 16px !important;
+    gap: 12px !important;
+  }
+  .main .account-page .more-group-heading h2 {
+    font-size: 1.08rem;
+  }
+  .main .account-page .more-menu-item {
+    min-height: 62px;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .main .account-page .more-menu-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+}
+
+/* ---------- Manage stories: stack search and filters on small phones ---------- */
+@media (max-width: 480px) {
+  .main .manage-page-inkitt .manage-filters {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+  .main .manage-page-inkitt .manage-filters .search-field {
+    grid-column: auto !important;
+  }
+  .main .manage-page-inkitt .manage-filters label,
+  .main .manage-page-inkitt .manage-filters :is(input, select) {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .main .manage-page-inkitt .manage-page-heading h1 {
+    font-size: clamp(1.8rem, 8vw, 2.3rem) !important;
+    line-height: 1.1 !important;
+  }
+}
+
+/* ---------- Small-phone spacing polish across pages ---------- */
+@media (max-width: 380px) {
+  .main .profile-page .profile-layout {
+    width: calc(100% - 24px);
+  }
+  .main .library-page .library-saved-library {
+    padding-inline: 12px !important;
+  }
+  .main .writer-dashboard {
+    padding-inline: 12px;
+  }
+  .main .page-header h1,
+  .main .profile-page h1,
+  .main .author-public-page h1 {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Long titles and usernames must never push a card wider than its grid cell. */
+.main :is(.book-title, .profile-story-grid .book-title, .browse-card-title, .manage-story-title, .story-title, .author-public-section-heading h2) {
+  overflow-wrap: anywhere;
+}

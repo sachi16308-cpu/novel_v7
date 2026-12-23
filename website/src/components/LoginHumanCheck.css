@@ -1,0 +1,22 @@
+.login-human-check {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-height: 18px;
+  margin: 4px 0;
+}
+
+.login-human-check__widget {
+  min-height: 0;
+}
+
+.login-human-check__message {
+  margin: 0;
+  color: #69756e;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+:root[data-theme="dark"] .login-human-check__message {
+  color: #bec9c2;
+}

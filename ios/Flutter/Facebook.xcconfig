@@ -1,0 +1,10 @@
+// Facebook Login configuration for iOS.
+//
+// These mirror the root `.env` values (FACEBOOK_APP_ID / FACEBOOK_CLIENT_TOKEN /
+// FACEBOOK_DISPLAY_NAME). Xcode cannot read `.env` at build time, so keep both
+// files in sync. Leave the App ID empty until the Facebook app exists; the
+// Facebook button then reports a configuration error instead of opening the
+// login sheet.
+FACEBOOK_APP_ID=
+FACEBOOK_CLIENT_TOKEN=
+FACEBOOK_DISPLAY_NAME=Wingsaga

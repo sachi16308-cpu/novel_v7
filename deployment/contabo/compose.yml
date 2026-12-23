@@ -1,0 +1,178 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-novel_app_db}
+      MYSQL_USER: ${MYSQL_USER:-novelhub}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+    command: ["mysqld", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      ENV: production
+      DEBUG: "false"
+      DB_TYPE: mysql
+      MYSQL_HOST: db
+      MYSQL_PORT: "3306"
+      MYSQL_USER: ${MYSQL_USER:-novelhub}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-novel_app_db}
+      MYSQL_SSL_DISABLED: "false"
+      MYSQL_INIT_SQL: setup_railway.sql
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
+      FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin_Supun}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      UPLOAD_DIR: /app/uploads
+      WEB_AUTH_ORIGINS: ${WEB_AUTH_ORIGINS:-https://wingsaga.com,https://www.wingsaga.com}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://wingsaga.com,https://www.wingsaga.com}
+      AUTO_RUN_DB_MIGRATIONS: "true"
+      AUTO_RUN_INKITT_SEED: "true"
+      AUTO_RUN_HOME_CATALOG_SEED: "true"
+      AUTO_RUN_RECOMMENDATION_SEED: "true"
+      AUTO_DISABLE_REPORT_THRESHOLD: ${AUTO_DISABLE_REPORT_THRESHOLD:-20}
+      RECOMMENDATION_CACHE_SECONDS: ${RECOMMENDATION_CACHE_SECONDS:-900}
+      GEOLOCATION_PROVIDER: ${GEOLOCATION_PROVIDER:-auto}
+      GEOLOCATION_TIMEOUT_SECONDS: ${GEOLOCATION_TIMEOUT_SECONDS:-1.5}
+      IPINFO_TOKEN: ${IPINFO_TOKEN:-}
+      # Optional internal LightFM service (never published to the host).
+      RECOMMENDATION_SERVICE_URL: http://recommendation:8100
+      RECOMMENDATION_SERVICE_TOKEN: ${RECOMMENDATION_SERVICE_TOKEN:-}
+      RUN_CONTENT_ENRICHMENT: "background"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/uploads
+      - ../../story_card_images:/story_card_images:ro
+    expose:
+      - "8000"
+
+  recommendation:
+    build:
+      context: ../../recommendation
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      DB_TYPE: mysql
+      MYSQL_HOST: db
+      MYSQL_PORT: "3306"
+      MYSQL_USER: ${MYSQL_USER:-novelhub}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-novel_app_db}
+      RECOMMENDATION_SERVICE_TOKEN: ${RECOMMENDATION_SERVICE_TOKEN:-}
+      MODEL_DIR: /app/models
+      LIGHTFM_EPOCHS: ${LIGHTFM_EPOCHS:-24}
+      LIGHTFM_THREADS: ${LIGHTFM_THREADS:-2}
+      LIGHTFM_MIN_INTERACTIONS: ${LIGHTFM_MIN_INTERACTIONS:-1000}
+      LIGHTFM_MIN_USERS: ${LIGHTFM_MIN_USERS:-30}
+      LIGHTFM_MIN_ITEMS: ${LIGHTFM_MIN_ITEMS:-50}
+      RECOMMENDATION_TRAIN_HOUR_UTC: ${RECOMMENDATION_TRAIN_HOUR_UTC:-3}
+      ENABLE_TRAINING_SCHEDULER: ${ENABLE_TRAINING_SCHEDULER:-true}
+      # Optional local LLM: expands a reader's genre/tag signals. Never
+      # required; the service degrades gracefully if Ollama is stopped.
+      OLLAMA_ENABLED: ${OLLAMA_ENABLED:-true}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
+      OLLAMA_TIMEOUT_SECONDS: ${OLLAMA_TIMEOUT_SECONDS:-2.5}
+      OLLAMA_BACKGROUND_TIMEOUT_SECONDS: ${OLLAMA_BACKGROUND_TIMEOUT_SECONDS:-25}
+      OLLAMA_CACHE_TTL_SECONDS: ${OLLAMA_CACHE_TTL_SECONDS:-900}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - recommendation_models:/app/models
+    expose:
+      - "8100"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8100/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # Small self-hosted Ollama instance for optional taste-profile expansion.
+  # It is private to the Docker network and never published to the host.
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - ollama_models:/root/.ollama
+    expose:
+      - "11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  # One-shot helper that makes sure the light model is present after a deploy.
+  # `ollama pull` is idempotent; it re-checks layers and exits quickly.
+  ollama-pull:
+    image: ollama/ollama:latest
+    logging: *default-logging
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["ollama pull \"$$OLLAMA_MODEL\""]
+    restart: "no"
+
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./website/dist:/usr/share/nginx/html:ro
+      - /opt/novelhub/certbot/www:/var/www/certbot:ro
+      - /opt/novelhub/certbot/conf:/etc/letsencrypt:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  mysql_data:
+  uploads:
+  recommendation_models:
+  ollama_models:

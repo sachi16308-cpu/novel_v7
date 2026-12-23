@@ -1,0 +1,143 @@
+Recommendation sample-story cover photos
+
+Photos were downloaded from Unsplash and cropped for story-card use.
+Unsplash license: https://unsplash.com/license
+
+atlas-of-quiet-tides.jpg      https://unsplash.com/photos/photo-1470770841072-f978cf4d019e
+paper-moons-lagos.jpg         https://unsplash.com/photos/photo-1518837695005-2083093ee35b
+last-train-cedar-bay.jpg      https://unsplash.com/photos/photo-1500534623283-312aade485b7
+orchard-borrowed-hours.jpg    https://unsplash.com/photos/photo-1501004318641-b39e6451bec6
+saltline-signal.jpg           https://unsplash.com/photos/photo-1500375592092-40eb2168fd21
+small-gods-platform.jpg       https://unsplash.com/photos/photo-1497250681960-ef046c08a56e
+ember-street-radio.jpg        https://unsplash.com/photos/photo-1519608487953-e999c86e7455
+glass-mapmaker.jpg            https://unsplash.com/photos/photo-1511497584788-876760111969
+red-comets-sleep.jpg          https://unsplash.com/photos/photo-1462331940025-496dfbfc7564
+monsoon-postcard.jpg          https://unsplash.com/photos/photo-1500530855697-b586d89ba3ee
+library-beneath-moon.jpg      https://unsplash.com/photos/photo-1519682337058-a94d519337bc
+cartas-del-faro.jpg           https://unsplash.com/photos/photo-1470252649378-9c29740c9fa8
+
+Unique recommendation seed covers downloaded from Unsplash free photos.
+Each source photo is assigned to one seeded story only.
+recommendation-atlas-of-quiet-tides.jpg	https://unsplash.com/photos/green-hills-with-forest-under-cloudy-sky-during-daytime--SO3JtE3gZo	photo-1506260408121-e353d10b87c7	green hills with forest under cloudy sky during daytime
+recommendation-paper-moons-lagos.jpg	https://unsplash.com/photos/roses-lilies-and-daisies-at-market-0tSdTCEadTE	photo-1685613858397-64f79a0f3603	A vibrant assortment of red roses, pink lilies, and white daisies at a flower market
+recommendation-last-train-cedar-bay.jpg	https://unsplash.com/photos/a-dimly-lit-study-filled-with-books-and-candles-dVesONnn5AY	photo-1758730010177-1711515b7552	A dimly lit study filled with books and candles
+recommendation-orchard-borrowed-hours.jpg	https://unsplash.com/photos/nebula--hI5dX2ObAs	photo-1462332420958-a05d1e002413	Nebula
+recommendation-saltline-signal.jpg	https://unsplash.com/photos/city-skyline-during-night-time-x7clQSWhlfE	photo-1611416457332-946853cc75d6	city skyline during night time
+recommendation-small-gods-platform.jpg	https://unsplash.com/photos/brown-and-white-concrete-houses-during-daytime-_snNw0rqRVs	photo-1605096048662-5ab61695a122	brown and white concrete houses during daytime
+recommendation-ember-street-radio.jpg	https://unsplash.com/photos/giant-stone-basin-on-mountain-cliff-99WDij6MlN4	photo-1786099117465-fe1e5757a7fa	A giant stone basin filled with water on a cliff above a landscape
+recommendation-glass-mapmaker.jpg	https://unsplash.com/photos/giant-ribcage-structure-in-a-pink-field-with-cherry-blossoms-Ph527s59P_M	photo-1763198215363-aeb2decffeda	Giant ribcage structure in a pink field with cherry blossoms
+recommendation-red-comets-sleep.jpg	https://unsplash.com/photos/colorful-nebula-with-bright-stars-in-deep-space-ixt3f4b-nNg	photo-1771095436222-e20a8737fcd1	Colorful nebula with bright stars in deep space
+recommendation-the-monsoon-postcard.jpg	https://unsplash.com/photos/an-open-book-sitting-on-top-of-a-stack-of-books-xT6j94kM_lE	photo-1698954634383-eba274a1b1c7	an open book sitting on top of a stack of books
+recommendation-library-beneath-moon.jpg	https://unsplash.com/photos/brown-wooden-footbridge-surrounded-by-pink-petaled-flowers-with-creek-underneath-during-daytime-pYyOZ8q7AII	photo-1432958576632-8a39f6b97dc7	brown wooden footbridge surrounded by pink petaled flowers with creek underneath during daytime
+recommendation-cartas-del-faro.jpg	https://unsplash.com/photos/pink-roses-in-tilt-shift-lens-1UqX65gw6hA	photo-1604154148015-67f46007e553	pink roses in tilt shift lens
+recommendation-hindi-river-of-missing-names.jpg	https://unsplash.com/photos/woman-in-robe-reads-book-in-library-pXTWK82IsiI	photo-1768854262081-52db6e209485	Woman in robe reads book in library
+recommendation-bengali-lantern-library.jpg	https://unsplash.com/photos/a-tunnel-of-trees-in-the-middle-of-a-forest-eS1omi9_W58	photo-1550100136-e092101726f4	a tunnel of trees in the middle of a forest
+recommendation-urdu-blue-roof-letters.jpg	https://unsplash.com/photos/bouquet-of-red-and-white-roses-w9Kshge-32w	photo-1599791095997-5cf38bb5ff69	bouquet of red and white roses
+recommendation-marathi-rain-bus.jpg	https://unsplash.com/photos/brown-rock-formation-on-body-of-water-under-blue-sky-Rmo_E6nUpJk	photo-1596391691172-3359c29c6451	brown rock formation on body of water under blue sky
+recommendation-punjabi-star-well.jpg	https://unsplash.com/photos/stone-tunnel-entrance-in-forest-omL9Q8B2YCI	photo-1548445929-4f60a497f851	A stone tunnel entrance with gothic arches in a dense green forest
+recommendation-gujarati-kite-post.jpg	https://unsplash.com/photos/pink-rose-on-wicker-basket-buUFEtmNnjc	photo-1503652601-557d07733ddc	pink rose on wicker basket
+recommendation-bhojpuri-mango-rain.jpg	https://unsplash.com/photos/pink-roses-in-close-up-photography-l63iUpfe-ME	photo-1582874576091-26fa231ce87c	pink roses in close up photography
+recommendation-odia-sea-of-letters.jpg	https://unsplash.com/photos/an-open-book-sitting-on-top-of-a-table-DPPvXFsvpZw	photo-1698956483970-a47edef29331	an open book sitting on top of a table
+recommendation-sindhi-desert-well.jpg	https://unsplash.com/photos/river-in-between-brown-and-green-trees-during-daytime-E7p8s1gknio	photo-1597860150045-3e4760e52ed5	river in between brown and green trees during daytime
+recommendation-nepali-hill-bell.jpg	https://unsplash.com/photos/a-large-body-of-water-surrounded-by-rocks-jJMwt91iTY8	photo-1705966983173-51f80b78da4c	a large body of water surrounded by rocks
+recommendation-magahi-moon-well.jpg	https://unsplash.com/photos/forest-heat-by-sunbeam-RwHv7LgeC7s	photo-1523712999610-f77fbcfc3843	forest heat by sunbeam
+recommendation-multilingual-hi-01.jpg	https://unsplash.com/photos/pink-and-white-flower-with-green-leaves-VQwWU2i-7dw	photo-1604072762229-9075f8878d30	pink and white flower with green leaves
+recommendation-multilingual-hi-02.jpg	https://unsplash.com/photos/landscape-photography-of-lake-and-mountain-73F4pKoUkM0	photo-1465056836041-7f43ac27dcb5	landscape photography of lake and mountain
+recommendation-multilingual-hi-03.jpg	https://unsplash.com/photos/pink-and-red-roses-bouquet-G4n3JPUNQgg	photo-1613052271194-5427710fb39d	pink and red roses bouquet
+recommendation-multilingual-hi-04.jpg	https://unsplash.com/photos/body-of-water-near-mountain-during-sunset-FPU6I_y3kjw	photo-1596905738125-a6b51b1bdbb6	body of water near mountain during sunset
+recommendation-multilingual-hi-05.jpg	https://unsplash.com/photos/bookshelves-packed-with-various-books-some-with-red-spines-XK-Jhxa03xE	photo-1780842183289-1531ff824043	Bookshelves packed with various books, some with red spines
+recommendation-multilingual-hi-06.jpg	https://unsplash.com/photos/blurred-city-lights-reflecting-on-water-at-night-rV1tbvn5vLw	photo-1766034813208-84fadbd24eba	Blurred city lights reflecting on water at night
+recommendation-multilingual-hi-07.jpg	https://unsplash.com/photos/deep-space-nebula-with-stars-and-dark-clouds-qW_OmkbDJVQ	photo-1757457236911-44c0227c886d	Deep space nebula with stars and dark clouds
+recommendation-multilingual-hi-08.jpg	https://unsplash.com/photos/red-rose-flowers-kcKiBcDTJt4	photo-1494972308805-463bc619d34e	red rose flowers
+recommendation-multilingual-hi-09.jpg	https://unsplash.com/photos/black-sailing-boat-digital-wallpaper-DKix6Un55mw	photo-1534447677768-be436bb09401	black sailing boat digital wallpaper
+recommendation-multilingual-bn-01.jpg	https://unsplash.com/photos/variety-of-flowers-bouquet-jeq-mz11xAY	photo-1568010967378-b92ea68220c5	variety of flowers bouquet
+recommendation-multilingual-bn-02.jpg	https://unsplash.com/photos/pink-and-yellow-flowers-with-green-leaves-r3q5DH8EmWU	photo-1610190427750-03e9095f18e3	pink and yellow flowers with green leaves
+recommendation-multilingual-bn-03.jpg	https://unsplash.com/photos/rustic-cabin-in-a-vibrant-purple-forest-landscape-CM-Iyi1lIgE	photo-1770034285769-4a5a3f410346	Rustic cabin in a vibrant purple forest landscape
+recommendation-multilingual-bn-04.jpg	https://unsplash.com/photos/shallow-focus-photography-of-red-and-pink-roses-wuc-KEIBrdE	photo-1516617442634-75371039cb3a	shallow focus photography of red and pink roses
+recommendation-multilingual-bn-05.jpg	https://unsplash.com/photos/coastal-town-with-colorful-buildings-and-ocean-view-KIfVGXf6Kzc	photo-1760637243905-8f73f60fc240	Coastal town with colorful buildings and ocean view
+recommendation-multilingual-bn-06.jpg	https://unsplash.com/photos/a-room-with-a-book-shelf-and-a-door-yqUBn_eMrYc	photo-1640273837947-ea830d50c191	a room with a book shelf and a door
+recommendation-multilingual-bn-07.jpg	https://unsplash.com/photos/building-lights-photography-r7YZXv5f5cc	photo-1514439827219-9137a0b99245	building lights photography
+recommendation-multilingual-bn-08.jpg	https://unsplash.com/photos/a-large-star-cluster-in-the-middle-of-a-sky-filled-with-stars-kDFcRmd6mFM	photo-1706800696671-570820e7ff39	a large star cluster in the middle of a sky filled with stars
+recommendation-multilingual-bn-09.jpg	https://unsplash.com/photos/a-bunch-of-red-roses-sitting-on-a-table-F2rTCfOmXis	photo-1685613855323-a7e885dcbb2e	a bunch of red roses sitting on a table
+recommendation-multilingual-ur-01.jpg	https://unsplash.com/photos/misty-mountains-with-a-castle-and-forest-foreground-8yN_RVzzWCY	photo-1763198216883-7473e2c7eabb	Misty mountains with a castle and forest foreground
+recommendation-multilingual-ur-02.jpg	https://unsplash.com/photos/red-roses-yPMJliKzyc4	photo-1518709779341-56cf4535e94b	red roses
+recommendation-multilingual-ur-03.jpg	https://unsplash.com/photos/closeup-photography-of-pink-rose-Lkt6nNHCFeo	photo-1512654964575-9772100351b4	closeup photography of pink rose
+recommendation-multilingual-ur-04.jpg	https://unsplash.com/photos/desert-path-leading-to-a-large-moon-over-pink-hills-dQVCy1KL7Ec	photo-1783806187439-33b7524abdb2	Desert path leading to a large moon over pink hills
+recommendation-multilingual-ur-05.jpg	https://unsplash.com/photos/white-and-pink-roses-in-bloom-0HPhEPT3FmE	photo-1588350350572-d15ee4eeb4ed	white and pink roses in bloom
+recommendation-multilingual-ur-06.jpg	https://unsplash.com/photos/rocky-coastline-and-calm-ocean-at-sunset-AKM66S-SnpQ	photo-1780914436209-d19620bc82a5	Rocky coastline and calm ocean at sunset
+recommendation-multilingual-ur-07.jpg	https://unsplash.com/photos/woman-in-headscarf-looking-out-window-in-library-QREuV-OFyT8	photo-1756277623856-baa860503e51	Woman in headscarf looking out window in library
+recommendation-multilingual-ur-08.jpg	https://unsplash.com/photos/wet-street-at-night-in-tokyo-yVUQlyRlJSw	photo-1601042879364-f3947d3f9c16	A wet street at night in Tokyo with neon lights reflecting on the pavement
+recommendation-multilingual-ur-09.jpg	https://unsplash.com/photos/bubble-nebula-in-deep-space-gZQpkM2UmE0	photo-1786062966051-960ec21646dc	Bubble nebula glowing brightly among scattered stars
+recommendation-multilingual-mr-01.jpg	https://unsplash.com/photos/a-narrow-alley-way-with-clothes-hanging-on-the-clothesline-j2jG1GvW6Uw	photo-1653931565039-c500acbb31d2	a narrow alley way with clothes hanging on the clothesline
+recommendation-multilingual-mr-02.jpg	https://unsplash.com/photos/wooden-boat-on-misty-lake-bled-XGDBdSQ70O0	photo-1505159940484-eb2b9f2588e2	A wooden boat at a dock on misty Lake Bled in Slovenia
+recommendation-multilingual-mr-03.jpg	https://unsplash.com/photos/a-cobblestone-street-in-a-european-city-vaM7bVIz4hU	photo-1633106237908-1d73ab41272f	a cobblestone street in a european city
+recommendation-multilingual-mr-04.jpg	https://unsplash.com/photos/a-narrow-alley-way-between-two-buildings-with-green-shutters-_y5-lFANXQQ	photo-1636363161061-f62d959b27ce	a narrow alley way between two buildings with green shutters
+recommendation-multilingual-mr-05.jpg	https://unsplash.com/photos/burg-eltz-castle-in-wierschem-21DP3hytVHw	photo-1514539079130-25950c84af65	Burg Eltz castle in Wierschem, Germany, surrounded by thick morning fog
+recommendation-multilingual-mr-06.jpg	https://unsplash.com/photos/a-street-with-buildings-on-both-sides-D57oBalPFqs	photo-1657892479099-24fe3be52490	a street with buildings on both sides
+recommendation-multilingual-mr-07.jpg	https://unsplash.com/photos/waves-crashing-against-rocky-coastline-C_E7RwrlXI4	photo-1788094330150-89a6e994946b	Waves crashing against a rocky coastline with tall grasses and low shrubs
+recommendation-multilingual-mr-08.jpg	https://unsplash.com/photos/collection-of-vintage-readers-digest-condensed-books-on-shelf-7r0lPiuJ_10	photo-1772976801363-f71cecbda33d	Collection of vintage reader's digest condensed books on shelf
+recommendation-multilingual-mr-09.jpg	https://unsplash.com/photos/a-night-view-of-a-city-with-a-lot-of-lights--U_4hQkicyM	photo-1679212839469-fb16a48919ce	a night view of a city with a lot of lights
+recommendation-multilingual-pa-01.jpg	https://unsplash.com/photos/two-colorful-nebulae-and-numerous-stars-in-deep-space-MIwrn7Uxjjs	photo-1781977802229-623ba6747f8a	Two colorful nebulae and numerous stars in deep space
+recommendation-multilingual-pa-02.jpg	https://unsplash.com/photos/a-couple-of-people-walking-down-a-street-next-to-tall-buildings-hh2ZCLklR_8	photo-1722079064160-6f078efbdd39	A couple of people walking down a street next to tall buildings
+recommendation-multilingual-pa-03.jpg	https://unsplash.com/photos/eltz-castle-in-wierschem-germany-B5PNmw5XSpk	photo-1518709268805-4e9042af9f23	Eltz Castle in Wierschem, Germany, with a stone bridge and misty golden light
+recommendation-multilingual-pa-04.jpg	https://unsplash.com/photos/a-narrow-alley-way-with-a-clock-tower-in-the-background-QgjNdZH0hTI	photo-1724832644756-9bb57eeeaf07	A narrow alley way with a clock tower in the background
+recommendation-multilingual-pa-05.jpg	https://unsplash.com/photos/gray-concrete-road-between-houses-qONjI6nlu5Y	photo-1611144222869-ca3d1bafa89c	gray concrete road between houses
+recommendation-multilingual-pa-06.jpg	https://unsplash.com/photos/aerial-photo-of-green-trees-ugnrXk1129g	photo-1542273917363-3b1817f69a2d	aerial photo of green trees
+recommendation-multilingual-pa-07.jpg	https://unsplash.com/photos/brown-woven-basket-beside-brown-concrete-wall-A1Zjr7DC_zE	photo-1602521519815-85c4548bff5e	brown woven basket beside brown concrete wall
+recommendation-multilingual-pa-08.jpg	https://unsplash.com/photos/coastal-road-beside-the-sea-VmnLsmBeO3A	photo-1795052442785-bbfc171b7cbf	A paved coastal road beside the sea under a pale sky with tall grasses
+recommendation-multilingual-gu-01.jpg	https://unsplash.com/photos/books-are-neatly-displayed-on-a-bookshelf-PomY19jWcsk	photo-1742274317501-57e147afc0c4	Books are neatly displayed on a bookshelf
+recommendation-multilingual-gu-02.jpg	https://unsplash.com/photos/new-york-city-skyline-at-night-G2M5YBsZaE4	photo-1786323476291-719128712ace	The illuminated skyline of New York City at night with glowing skyscrapers
+recommendation-multilingual-gu-03.jpg	https://unsplash.com/photos/blue-brown-and-yellow-abstract-painting-kZH8X0q4Nvo	photo-1595088402198-24d44e48d57c	blue brown and yellow abstract painting
+recommendation-multilingual-gu-04.jpg	https://unsplash.com/photos/a-cobblestone-street-with-buildings-on-either-side-of-it-rxr9qQO8gCE	photo-1667831083048-4ddd6a8cd4db	a cobblestone street with buildings on either side of it
+recommendation-multilingual-gu-05.jpg	https://unsplash.com/photos/snow-capped-mountain-peak-above-a-dense-pine-forest-n72C7Jww1e8	photo-1779192472377-0f7874450dac	Snow-capped mountain peak above a dense pine forest
+recommendation-multilingual-gu-06.jpg	https://unsplash.com/photos/an-alleyway-with-tables-and-chairs-and-a-painting-on-the-wall-ffp4_lvE-50	photo-1632670571404-88ad7cd3f48f	an alleyway with tables and chairs and a painting on the wall
+recommendation-multilingual-gu-07.jpg	https://unsplash.com/photos/a-narrow-street-in-an-old-european-city-AB0Ndb2UtnA	photo-1578771792482-1e7eb2b8b447	a narrow street in an old european city
+recommendation-multilingual-gu-08.jpg	https://unsplash.com/photos/aerial-photography-of-forest-QsWG0kjPQRY	photo-1503435980610-a51f3ddfee50	aerial photography of forest
+recommendation-multilingual-bho-01.jpg	https://unsplash.com/photos/empty-street-between-brown-concrete-buildings-during-daytime-X1zj_TVEwOU	photo-1596566767467-ea1c4524612f	empty street between brown concrete buildings during daytime
+recommendation-multilingual-bho-02.jpg	https://unsplash.com/photos/sandy-beach-along-dark-forested-coastline-2T0kEO2y14Q	photo-1787486432718-6237342aaeb4	A sandy beach curving along a dark forested coastline under a pale sky
+recommendation-multilingual-bho-03.jpg	https://unsplash.com/photos/violin-and-bow-resting-on-antique-desk-with-beethoven-book-RI4581toNKw	photo-1764463263233-b3909ded3228	Violin and bow resting on antique desk with beethoven book
+recommendation-multilingual-bho-04.jpg	https://unsplash.com/photos/photo-of-tram-beside-waiting-station-during-nighttime-023T4jyCRqA	photo-1516900557549-41557d405adf	photo of tram beside waiting station during nighttime
+recommendation-multilingual-bho-05.jpg	https://unsplash.com/photos/a-very-large-and-colorful-cloud-in-the-sky-r5uktpQKH3A	photo-1707588884167-c482104c6e4b	a very large and colorful cloud in the sky
+recommendation-multilingual-bho-06.jpg	https://unsplash.com/photos/a-narrow-alleyway-with-a-lamp-post-and-stone-buildings-I0ysZYgyDP4	photo-1726603213016-a16e946e1f54	A narrow alleyway with a lamp post and stone buildings
+recommendation-multilingual-bho-07.jpg	https://unsplash.com/photos/body-of-water-surrounded-by-pine-trees-during-daytime-ESkw2ayO2As	photo-1473448912268-2022ce9509d8	body of water surrounded by pine trees during daytime
+recommendation-multilingual-bho-08.jpg	https://unsplash.com/photos/a-narrow-alleyway-between-two-buildings-with-windows-2lC-GT6vccM	photo-1690098520669-aa8bf6889a0a	a narrow alleyway between two buildings with windows
+recommendation-multilingual-or-01.jpg	https://unsplash.com/photos/person-crossing-a-wet-city-street-at-night-Mq33R7YOto0	photo-1758846182803-6b3f056ec028	Person crossing a wet city street at night
+recommendation-multilingual-or-02.jpg	https://unsplash.com/photos/lush-pine-forests-cover-mountain-slopes-with-snow-capped-peaks-rALux3jUYj8	photo-1780241903681-9c7bff95e1cb	Lush pine forests cover mountain slopes with snow-capped peaks
+recommendation-multilingual-or-03.jpg	https://unsplash.com/photos/a-black-and-white-photo-of-rain-drops-on-a-window-dUAjm6ia02I	photo-1704883038327-e9cd4c164455	a black and white photo of rain drops on a window
+recommendation-multilingual-or-04.jpg	https://unsplash.com/photos/pine-tree-on-rocky-cliff-XsRdTBppTG8	photo-1787486432905-60760869fb1f	A lone pine tree leaning over a rocky cliff above calm water
+recommendation-multilingual-or-05.jpg	https://unsplash.com/photos/people-walking-on-street-in-rainy-day-FhR46F3l9KQ	photo-1576514864427-f0809d2b66eb	people walking on street in rainy day
+recommendation-multilingual-or-06.jpg	https://unsplash.com/photos/new-york-city-skyline-at-night-JHN1-mpgXjo	photo-1506606401543-2e73709cebb4	Long exposure light trails on a highway before the New York City skyline
+recommendation-multilingual-or-07.jpg	https://unsplash.com/photos/the-night-sky-with-stars-and-the-milky-YvRTYzkT6Hs	photo-1570556319136-3cfc640168a4	the night sky with stars and the milky
+recommendation-multilingual-or-08.jpg	https://unsplash.com/photos/cars-driving-on-a-wet-highway-at-night-mUNZV5ZP658	photo-1770756248904-6031ad07223f	Cars driving on a wet highway at night
+recommendation-multilingual-sd-01.jpg	https://unsplash.com/photos/time-lapse-photography-of-river--qrcOR33ErA	photo-1527489377706-5bf97e608852	time-lapse photography of river
+recommendation-multilingual-sd-02.jpg	https://unsplash.com/photos/people-holding-umbrella-cWM1ZOSUzU4	photo-1558409057-bbe679023136	people holding umbrella
+recommendation-multilingual-sd-03.jpg	https://unsplash.com/photos/person-walking-on-street-while-holding-black-umbrella-near-cars-on-road-at-nighttime-uFomxGheuGk	photo-1468476396571-4d6f2a427ee7	person walking on street while holding black umbrella near cars on road at nighttime
+recommendation-multilingual-sd-04.jpg	https://unsplash.com/photos/majestic-mountain-peak-illuminated-by-sunrise-light-mmcSaJrRuCM	photo-1760301269447-fbc82b5a8d14	Majestic mountain peak illuminated by sunrise light
+recommendation-multilingual-sd-05.jpg	https://unsplash.com/photos/a-city-skyline-at-night-with-a-plane-flying-in-the-sky-95dl1jNcNyA	photo-1623559353054-c824cd9b59fe	a city skyline at night with a plane flying in the sky
+recommendation-multilingual-sd-06.jpg	https://unsplash.com/photos/cliffs-of-moher-rocky-coastal-landscape-ecy226IsDtw	photo-1787304530389-89f07fedb990	Steep rocky cliffs above the Atlantic Ocean at the Cliffs of Moher in Ireland
+recommendation-multilingual-sd-07.jpg	https://unsplash.com/photos/person-walking-on-street-and-holding-umbrella-while-raining-with-vehicle-nearby-GXEZuWo5m4I	photo-1519692933481-e162a57d6721	person walking on street and holding umbrella while raining with vehicle nearby
+recommendation-multilingual-sd-08.jpg	https://unsplash.com/photos/glow-of-city-lights-reflecting-on-the-water-at-night-5zKIUQQU2YY	photo-1774979300738-5c8c05e1db6b	Glow of city lights reflecting on the water at night
+recommendation-multilingual-ne-01.jpg	https://unsplash.com/photos/the-pillars-of-the-pillars-of-stars-in-the-sky-F2Nw-52w9Ek	photo-1708112292872-fd5612affa79	the pillars of the pillars of stars in the sky
+recommendation-multilingual-ne-02.jpg	https://unsplash.com/photos/snowy-street-in-times-square-g8Sq1d9Lm98	photo-1515693516428-3c89b92d3220	Cars driving on a snowy street in Times Square under glowing digital billboards
+recommendation-multilingual-ne-03.jpg	https://unsplash.com/photos/water-stream-surrounded-with-green-trees-dvACrXUExLs	photo-1498855926480-d98e83099315	water stream surrounded with green trees
+recommendation-multilingual-ne-04.jpg	https://unsplash.com/photos/man-using-umbrella-crossing-the-street-during-daytime-Ix1TiS-E17E	photo-1488034976201-ffbaa99cbf5c	man using umbrella crossing the street during daytime
+recommendation-multilingual-ne-05.jpg	https://unsplash.com/photos/streetlights-illuminate-a-foggy-wet-road-at-night-R9wiKs0USP8	photo-1761856900970-035cb12fa374	Streetlights illuminate a foggy, wet road at night
+recommendation-multilingual-ne-06.jpg	https://unsplash.com/photos/evergreen-trees-in-dense-mountain-fog-BS-Uxe8wU5Y	photo-1476362555312-ab9e108a0b7e	Dense evergreen trees emerging from thick grey fog on a mountain slope
+recommendation-multilingual-ne-07.jpg	https://unsplash.com/photos/cars-driving-on-a-wet-street-at-night-OuvG341uPVo	photo-1775144583501-1e20e7b9b4e4	Cars driving on a wet street at night
+recommendation-multilingual-ne-08.jpg	https://unsplash.com/photos/bcIxZ3h7lV8	photo-1763491905801-8257e00e5c48	coastal-landscape
+recommendation-multilingual-mag-01.jpg	https://unsplash.com/photos/people-walking-on-street-during-night-time-OWyQY8Gihi4	photo-1630026405326-f6177eaf31a4	people walking on street during night time
+recommendation-multilingual-mag-02.jpg	https://unsplash.com/photos/new-york-city-skyline-at-night-t8XP7MBLxsw	photo-1505811210036-052144988918	Long exposure light trails on a highway before the illuminated New York City skyline
+recommendation-multilingual-mag-03.jpg	https://unsplash.com/photos/red-nebula-and-stars-in-deep-space-tQLIYGBQkh8	photo-1772672869101-7abc3637fb7e	Red nebula and stars in deep space
+recommendation-multilingual-mag-04.jpg	https://unsplash.com/photos/grassy-dunes-meet-a-misty-ocean-shoreline-with-rocky-outcrops-bUx9kwUTpFo	photo-1762011506300-8aab5e9860cf	Grassy dunes meet a misty ocean shoreline with rocky outcrops
+recommendation-multilingual-mag-05.jpg	https://unsplash.com/photos/aerial-shot-of-forest-2Hzmz15wGik	photo-1511884642898-4c92249e20b6	aerial shot of forest
+recommendation-multilingual-mag-06.jpg	https://unsplash.com/photos/a-birds-eye-view-of-the-ocean-and-land-8nnz0L6ZhOM	photo-1724782167520-650c80a49fe1	A bird's eye view of the ocean and land
+recommendation-multilingual-mag-07.jpg	https://unsplash.com/photos/rocky-cliff-with-moss-over-sea-YdSc2LRiCBA	photo-1790430426782-cd3b3a221e4a	A rocky cliff with orange moss overlooking a dark sea under cloudy skies
+recommendation-multilingual-mag-08.jpg	https://unsplash.com/photos/misty-forest-with-tall-pine-trees-on-a-hillside-_bN1UXyRSj0	photo-1773916543957-d370611ac764	Misty forest with tall pine trees on a hillside
+recommendation-multilingual-si-01.jpg	https://unsplash.com/photos/vibrant-cityscape-with-illuminated-skyscrapers-at-night-tfEAXoEJCYU	photo-1763831781185-2290dd2ad87f	Vibrant cityscape with illuminated skyscrapers at night
+recommendation-multilingual-si-02.jpg	https://unsplash.com/photos/water-falls-on-forest-hjW4o5XfCzc	photo-1511936606692-5e0d73f6b638	water falls on forest
+recommendation-multilingual-si-03.jpg	https://unsplash.com/photos/a-vibrant-cityscape-at-night-with-numerous-illuminated-buildings--gM6HJ6eIX8	photo-1783888357548-070c1a270cfe	A vibrant cityscape at night with numerous illuminated buildings
+recommendation-multilingual-si-04.jpg	https://unsplash.com/photos/timelapse-photography-of-vehicles-and-buildings-4u2U8EO9OzY	photo-1498036882173-b41c28a8ba34	timelapse photography of vehicles and buildings
+recommendation-multilingual-si-05.jpg	https://unsplash.com/photos/a-star-cluster-in-the-middle-of-a-night-sky-Zn6OGiLeQhs	photo-1711560705654-325ba859c38b	a star cluster in the middle of a night sky
+recommendation-multilingual-si-06.jpg	https://unsplash.com/photos/people-standing-near-lamp-post-and-building-VH7NuUbj104	photo-1517328894681-0f5dfabd463c	people standing near lamp post and building
+recommendation-multilingual-si-07.jpg	https://unsplash.com/photos/rocky-mountain-peak-towering-above-green-pine-forests-qAD0TbXt5Ys	photo-1783586856710-18073cc55d4d	Rocky mountain peak towering above green pine forests
+recommendation-multilingual-si-08.jpg	https://unsplash.com/photos/misty-mountains-rise-above-a-dense-pine-forest-uUetv3bad-c	photo-1765324149015-26ef84027bc5	Misty mountains rise above a dense pine forest

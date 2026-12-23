@@ -1,0 +1,8 @@
+# Offline-only dependencies for scripts/train_recommendation_model.py.
+# The API does not import these; install them on the machine that runs the
+# nightly training job (LightFM needs a native build toolchain).
+-r requirements.txt
+lightfm>=1.17
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
