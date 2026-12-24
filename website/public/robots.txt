@@ -1,4 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /account
+Disallow: /library
+Disallow: /notifications
+Disallow: /write
+Disallow: /login
+Disallow: /api/
 
 Sitemap: https://wingsaga.com/sitemap.xml

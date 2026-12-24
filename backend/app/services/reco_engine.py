@@ -498,6 +498,24 @@ class RecommendationEngine:
 
         english_pool = by_language.get("english", [])
         english_only = not other_weights
+        ranked_has_english = any(
+            _verified_story_language(entry.get("language")) == "english"
+            for entry in ranked
+        )
+        if not english_pool and not english_only and not ranked_has_english:
+            # Entire catalogue has no verified English: prefer a mixed-language
+            # shelf to an empty one. The 60% quota holds whenever English exists.
+            preferred_order = sorted(
+                (language for language in by_language if language != "english"),
+                key=lambda language: (language != self._search_language, language),
+                reverse=True,
+            )
+            fallback: list[dict[str, Any]] = []
+            for language in preferred_order:
+                fallback.extend(as_card(item) for item in by_language[language])
+                if len(fallback) >= limit:
+                    break
+            return fallback[:limit]
         english_required = limit if english_only else _english_quota(limit)
         if len(english_pool) < english_required:
             # The largest N for which ceil(0.60 * N) can be satisfied with
@@ -4579,6 +4597,111 @@ class RecommendationEngine:
                 story_id = int(item.get("id") or 0)
                 if story_id > 0:
                     page_story_ids.add(story_id)
+        # Headline shelves must never be starved to zero by topic shelves that
+        # consumed the whole verified-English inventory. Reallocate into any
+        # missing/short Recommended For You or Trending Now rail, first from the
+        # unused ranking, then from the largest over-filled shelf while keeping
+        # the donor's English quota intact.
+        mix_other = any(
+            regional_config.normalize_language(str(name)) not in {"", "english", "other"}
+            and _as_float(weight) > 0
+            for name, weight in (home_language_mix or {}).items()
+        )
+        used_ids = set(page_story_ids)
+        for section in sections:
+            for item in section.get("books") or []:
+                used_ids.add(int(item.get("id") or 0))
+
+        def _entry_card(entry: dict[str, Any]) -> dict[str, Any] | None:
+            book = entry.get("book")
+            if not book:
+                return None
+            card = self._card(book)
+            card["recommendation_score"] = round(_as_float(entry.get("score")), 4)
+            card["click_probability"] = round(_as_float(entry.get("click_probability")), 4)
+            card["sources"] = list(entry.get("sources") or [])
+            card["source_scores"] = dict(entry.get("source_scores") or {})
+            return card
+
+        def _english_count(items: list[dict[str, Any]]) -> int:
+            return sum(
+                _verified_story_language(item.get("language")) == "english"
+                for item in items
+            )
+
+        def _quota_ok(items: list[dict[str, Any]]) -> bool:
+            if not items:
+                return True
+            if not mix_other:
+                return _english_count(items) == len(items)
+            return _english_count(items) >= _english_quota(len(items))
+
+        for definition in HOME_SECTIONS:
+            key = str(definition.get("key") or "")
+            if key not in {"recommended_for_you", "trending_now"}:
+                continue
+            target = int(definition.get("limit") or 15)
+            existing = next((row for row in sections if row.get("key") == key), None)
+            books = list(existing.get("books") or []) if existing else []
+            if len(books) >= target:
+                continue
+            have_ids = {int(item.get("id") or 0) for item in books}
+            for entry in ranked:
+                if len(books) >= target:
+                    break
+                story_id = int(entry.get("id") or 0)
+                if story_id <= 0 or story_id in used_ids or story_id in have_ids:
+                    continue
+                card = _entry_card(entry)
+                if card is None or not _quota_ok(books + [card]):
+                    continue
+                books.append(card)
+                used_ids.add(story_id)
+                have_ids.add(story_id)
+            if len(books) < target:
+                for donor in sorted(
+                    sections,
+                    key=lambda row: len(row.get("books") or []),
+                    reverse=True,
+                ):
+                    if len(books) >= target:
+                        break
+                    donor_key = str(donor.get("key") or "")
+                    if donor_key == key or donor_key in {"recommended_for_you", "trending_now"}:
+                        continue
+                    donor_books = list(donor.get("books") or [])
+                    while len(books) < target and len(donor_books) > 1:
+                        pick_index = None
+                        for candidate_index in range(len(donor_books) - 1, -1, -1):
+                            candidate = donor_books[candidate_index]
+                            remaining = donor_books[:candidate_index] + donor_books[candidate_index + 1:]
+                            if not _quota_ok(remaining):
+                                continue
+                            if not _quota_ok(books + [candidate]):
+                                continue
+                            pick_index = candidate_index
+                            break
+                        if pick_index is None:
+                            break
+                        candidate = donor_books.pop(pick_index)
+                        books.append(candidate)
+                        story_id = int(candidate.get("id") or 0)
+                        if story_id:
+                            used_ids.add(story_id)
+                            have_ids.add(story_id)
+                    donor["books"] = donor_books
+            if books:
+                if existing is not None:
+                    existing["books"] = books
+                else:
+                    sections.append({
+                        "key": key,
+                        "title": definition["title"],
+                        "subtitle": definition.get("subtitle") or "",
+                        "four_pack": bool(definition.get("four_pack")),
+                        "books": books,
+                    })
+        sections = [section for section in sections if section.get("books")]
         section_order = {
             str(row.get("key") or ""): index
             for index, row in enumerate(HOME_SECTIONS)

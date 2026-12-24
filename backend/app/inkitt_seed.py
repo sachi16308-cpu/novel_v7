@@ -271,7 +271,7 @@ def ensure_inkitt_catalog(execute_write, fetch_all, USE_SQLITE: bool) -> dict[st
         try:
             import os as _os
 
-            if _os.getenv("AUTO_RUN_HOME_CATALOG_SEED", "true").strip().lower() in (
+            if _os.getenv("AUTO_RUN_HOME_CATALOG_SEED", "false").strip().lower() in (
                 "1", "true", "yes"
             ):
                 from .home_catalog_seed import ensure_home_catalog

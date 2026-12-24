@@ -25,11 +25,17 @@ export default function ArrowCarousel({
     if (!deferUntilVisible || hasEntered) return undefined;
     const carousel = carouselRef.current;
     if (!carousel) return undefined;
-    if (typeof IntersectionObserver === "undefined") {
+    const reducedMotion = typeof window !== "undefined"
+      && typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof IntersectionObserver === "undefined" || reducedMotion) {
       setHasEntered(true);
       return undefined;
     }
 
+    // Fail-safe: reveal even if the observer never fires (deep links, mobile
+    // browsers with broken IntersectionObserver).
+    const fallbackTimer = window.setTimeout(() => setHasEntered(true), 1500);
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
         setHasEntered(true);
@@ -37,7 +43,10 @@ export default function ArrowCarousel({
       }
     }, { rootMargin: "500px 0px" });
     observer.observe(carousel);
-    return () => observer.disconnect();
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      observer.disconnect();
+    };
   }, [deferUntilVisible, hasEntered]);
 
   useEffect(() => {

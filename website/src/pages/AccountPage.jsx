@@ -967,8 +967,10 @@ function LegalBlocks({ blocks }) {
 }
 
 const COOKIE_SECTIONS = [
-  { t: "Local storage", b: "We store your login token and UI preferences (theme, notification toggles) in local storage only." },
-  { t: "No third-party ad cookies", b: "This web client does not load advertising trackers by default." },
+  { t: "Essential cookies and local storage", b: "We store your login session, CSRF token and UI preferences (theme, notification toggles) so the site works and keeps you signed in." },
+  { t: "Analytics", b: "With your consent we use privacy-friendly analytics to understand how readers use Wingsaga and to improve recommendations." },
+  { t: "Advertising cookies", b: "We may display ads served by Google AdSense and its partners. Google uses cookies to serve ads based on your visits to this and other sites. You can opt out of personalised ads in Google Ads Settings or through the consent controls on the site." },
+  { t: "Managing your choices", b: "You can change your consent choices at any time using the Privacy choices button in the footer, or manage cookies in your browser settings." },
 ];
 
 export function AccountLegal({ kind }) {

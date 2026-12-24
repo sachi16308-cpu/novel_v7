@@ -63,27 +63,14 @@ export default function Footer({ user = null }) {
               <span>Wingsaga</span>
             </Link>
             <p>A modern storytelling community built for creators and readers. Discover original fiction, share chapters, and find your people.</p>
-            <nav className="ws-footer-socials" aria-label="Social media">
-              {socialLinks.map((social) => (
-                <a
-                  href={social.href}
-                  className={`ws-footer-social ws-footer-social--${social.color}`}
-                  aria-label={social.name}
-                  title={social.name}
-                  key={social.name}
-                >
-                  <SocialIcon name={social.name} />
-                </a>
-              ))}
-            </nav>
-            <a className="ws-footer-app-badge" href="/downloads/wingsaga-android-universal-release.apk" aria-label="Download the Wingsaga Android app">
+            <a className="ws-footer-app-badge" href="/downloads/wingsaga-android-universal-release.apk" aria-label="Download the Wingsaga Android app" download>
               <svg viewBox="0 0 24 26" aria-hidden="true">
                 <path d="M2 1.5L14 13 2 24.5z" fill="#00C3FF" />
                 <path d="M2 1.5L18.5 10.5 14 13z" fill="#00E676" />
                 <path d="M18.5 10.5L23 13l-4.5 2.5L14 13z" fill="#FFC400" />
                 <path d="M2 24.5L14 13l4.5 2.5z" fill="#FF3D57" />
               </svg>
-              <span className="ws-footer-app-badge-text"><small>Get it on</small><strong>Google Play</strong></span>
+              <span className="ws-footer-app-badge-text"><small>Download for</small><strong>Android</strong></span>
             </a>
           </div>
 
@@ -94,6 +81,7 @@ export default function Footer({ user = null }) {
             <Link to="/genres/Thriller">Mystery &amp; Thriller</Link>
             <Link to="/genres/Drama">Drama &amp; Slice of Life</Link>
             <Link to="/?sort=trending">Trending now</Link>
+            <Link to="/contests">Contests</Link>
           </nav>
           <nav className="ws-footer-link-group" aria-label="Creators">
             <h3>Creators</h3>
@@ -102,12 +90,13 @@ export default function Footer({ user = null }) {
             ) : (
               <Link to="/write">Write Studio</Link>
             )}
-            <Link to="/account/terms">Content guidelines</Link>
+            <Link to="/content-guidelines">Content guidelines</Link>
           </nav>
           <nav className="ws-footer-link-group" aria-label="Platform">
             <h3>Platform</h3>
-            <Link to="/account/help">Help centre</Link>
-            <Link to="/account/contact">Contact us</Link>
+            <Link to="/about">About Wingsaga</Link>
+            <Link to="/help">Help Centre</Link>
+            <Link to="/contact">Contact us</Link>
             <Link to="/community">Wingsaga community</Link>
           </nav>
         </div>
@@ -115,9 +104,9 @@ export default function Footer({ user = null }) {
         <div className="ws-footer-bottom">
           <span>© {new Date().getFullYear()} Wingsaga. All rights reserved.</span>
           <nav aria-label="Legal">
-            <Link to="/account/terms">Terms of service</Link>
-            <Link to="/account/privacy">Privacy policy</Link>
-            <Link to="/account/cookies">Cookie policy</Link>
+            <Link to="/terms">Terms of service</Link>
+            <Link to="/privacy">Privacy policy</Link>
+            <Link to="/cookie-policy">Cookie policy</Link>
             <button
               type="button"
               className="ws-footer-privacy-link"

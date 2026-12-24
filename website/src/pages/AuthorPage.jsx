@@ -207,8 +207,6 @@ export default function AuthorPage({ user }) {
   const publishedCount = Number(profile?.story_count || profile?.published_story_count || books.length || 0);
   const aboutDetails = [
     ["Username", username ? `@${username}` : ""],
-    ["Gender", profile?.gender || ""],
-    ["Birthday", displayBirthday(profile?.birth_date)],
     ["Location", profile?.country || ""],
     ["Published stories", publishedCount ? String(publishedCount) : ""],
   ].filter(([, value]) => value);

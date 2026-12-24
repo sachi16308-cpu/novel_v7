@@ -924,7 +924,7 @@ SEED_NOTIFICATIONS = [
     ("Story", "Story recommendation", "Based on your library, try these trending stories this week.", "1h ago", 2),
     ("Community", "Welcome to the community", "Follow authors and join discussions to see updates here.", "Today", 1),
     ("Community", "Author reply", "An author replied to a comment on a story you liked.", "Yesterday", 2),
-    ("System", "Inkitt", "Earn some karma. Help this author today by reading their story!", "Tue Apr 19:11", 1),
+    ("System", "Wingsaga", "Earn some karma. Help this author today by reading their story!", "Tue Apr 19:11", 1),
     ("System", "App update", "Content refreshed. Pull to refresh Discover for the latest stories.", "Now", 2),
 ]
 

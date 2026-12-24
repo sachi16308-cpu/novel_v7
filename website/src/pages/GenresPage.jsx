@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { getGenres, getGenreStoryCounts, getPublicGenreCovers, resolveAssetUrl } from "../api";
 import { usePageMeta } from "../components/PageMeta";
+import { canonicalGenre } from "../utils/genre";
 import "./GenresPage.css";
 
 const FALLBACK_GENRES = [
@@ -89,7 +90,7 @@ export default function GenresPage() {
       const seen = new Set();
       const merged = [];
       for (const raw of [...names, ...FALLBACK_GENRES]) {
-        const name = String(raw || "").trim();
+        const name = canonicalGenre(raw);
         const key = genreKey(name);
         if (!key || key === "stories" || seen.has(key)) continue;
         seen.add(key);

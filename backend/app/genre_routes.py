@@ -37,7 +37,9 @@ def register_genre_routes(
 
     @app.get("/api/genres")
     def list_genres():
-        """Distinct genres from public books + genres table."""
+        """Distinct official genres from public books + genres table."""
+        from .genre_taxonomy import canonical_genre
+
         names: list[str] = []
         seen = set()
         try:
@@ -49,10 +51,9 @@ def register_genre_routes(
                 """
             ) or []
             for r in rows:
-                n = (r.get("name") if isinstance(r, dict) else r[0]) or ""
-                n = str(n).strip()
-                if n and n.lower() not in seen:
-                    seen.add(n.lower())
+                n = canonical_genre((r.get("name") if isinstance(r, dict) else r[0]) or "")
+                if n and n.casefold() not in seen:
+                    seen.add(n.casefold())
                     names.append(n)
         except Exception as exc:
             LOGGER.warning("genres table list: %s", exc)
@@ -74,10 +75,9 @@ def register_genre_routes(
                 """
             ) or []
             for r in rows:
-                n = (r.get("name") if isinstance(r, dict) else r[0]) or ""
-                n = str(n).strip()
-                if n and n.lower() not in seen:
-                    seen.add(n.lower())
+                n = canonical_genre((r.get("name") if isinstance(r, dict) else r[0]) or "")
+                if n and n.casefold() not in seen:
+                    seen.add(n.casefold())
                     names.append(n)
         except Exception as exc:
             LOGGER.warning("genres from books: %s", exc)
@@ -85,44 +85,37 @@ def register_genre_routes(
 
     @app.get("/api/genres/counts")
     def list_genre_story_counts():
-        """Return uncached public-story counts using the genre page's matching rules."""
+        """Return uncached public-story counts grouped by canonical genre."""
+        from .genre_taxonomy import canonical_genre
+
         try:
             rows = fetch_all(
                 f"""
-                WITH public_books AS (
-                  SELECT id,
-                         TRIM(COALESCE(NULLIF(primary_genre, ''),
-                                       NULLIF(genre, ''), '')) AS primary_genre,
-                         TRIM(COALESCE(secondary_genre, '')) AS secondary_genre
-                  FROM books
-                  WHERE {_public_clause()}
-                ),
-                genre_entries AS (
-                  SELECT id, primary_genre AS name, LOWER(primary_genre) AS name_key FROM public_books
-                  WHERE primary_genre <> ''
-                  UNION ALL
-                  SELECT id, secondary_genre AS name, LOWER(secondary_genre) AS name_key FROM public_books
-                  WHERE secondary_genre <> ''
-                )
-                SELECT MIN(name) AS name, COUNT(DISTINCT id) AS story_count
-                FROM genre_entries
-                GROUP BY name_key
-                ORDER BY story_count DESC, name ASC
+                SELECT id,
+                       TRIM(COALESCE(NULLIF(primary_genre, ''),
+                                     NULLIF(genre, ''), '')) AS primary_genre,
+                       TRIM(COALESCE(secondary_genre, '')) AS secondary_genre
+                FROM books
+                WHERE {_public_clause()}
                 """
             ) or []
         except Exception as exc:
             LOGGER.exception("genre story counts failed: %s", exc)
             raise HTTPException(status_code=500, detail="Could not load genre story counts") from exc
-        return {
-            "items": [
-                {
-                    "name": str(row.get("name") or "").strip(),
-                    "story_count": int(row.get("story_count") or 0),
-                }
-                for row in rows
-                if str(row.get("name") or "").strip()
-            ]
-        }
+        story_ids_by_genre: dict[str, set] = {}
+        for row in rows:
+            book_id = row.get("id")
+            for raw in (row.get("primary_genre"), row.get("secondary_genre")):
+                name = canonical_genre(raw)
+                if not name:
+                    continue
+                story_ids_by_genre.setdefault(name, set()).add(book_id)
+        items = [
+            {"name": name, "story_count": len(ids)}
+            for name, ids in story_ids_by_genre.items()
+        ]
+        items.sort(key=lambda item: (-item["story_count"], item["name"].casefold()))
+        return {"items": items}
 
     @app.get("/api/genres/{genre_name:path}/books")
     def list_books_by_genre(genre_name: str, sort: str | None = None):

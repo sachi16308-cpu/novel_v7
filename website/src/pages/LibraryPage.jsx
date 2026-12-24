@@ -581,7 +581,7 @@ export default function LibraryPage({ user }) {
       <header className="library-section-heading library-saved-heading">
         <div><span className="eyebrow">YOUR COLLECTION</span><h2 id="library-saved-title">Your collection</h2></div>
         <div className="library-saved-actions">
-          <span>{loading ? "Loading your shelves..." : guest ? `${entries.length} ${entries.length === 1 ? "story" : "stories"} to explore` : `${entries.length} ${entries.length === 1 ? "story" : "stories"} saved`}</span>
+          <span>{loading ? "Loading your shelves..." : guest ? `${entries.length} ${entries.length === 1 ? "story" : "stories"} to explore` : `${entries.length} ${entries.length === 1 ? "story" : "stories"} in your library`}</span>
           <button type="button" className="library-create-list-button" onClick={() => guest ? navigate("/login") : openListDialog()}>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path strokeLinecap="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
             <span>Create list</span>

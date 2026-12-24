@@ -9,6 +9,7 @@ import BookCard from "../components/BookCard";
 import DiscoverStorySections from "../components/DiscoverStorySections";
 import ResponsiveCover from "../components/ResponsiveCover";
 import { usePageMeta } from "../components/PageMeta";
+import { canonicalGenre } from "../utils/genre";
 import { PREFERENCES_UPDATED_EVENT, getBootstrap, getBookChapters, getContests, getGenreStoryCounts, getGenres, getHomeFeed, getHomeHeroImages, getLibrary, getPublicLandingStats, getPublicReadingLists, getPublicReviews, getRecommendations, getRecommendationSections, getStoryRecommendations, getTagBooksForHub, getTags, getToken, recordRecommendationEvents, recordVisitorSearch, resolveAssetUrl, saveLibraryProgress, savePreferenceSignals, saveSearchHistory, searchStories, searchUsers } from "../api";
 import { readTrackedBookIds } from "../utils/trackedBooks";
 import { isGuestUser } from "../utils/guest";
@@ -74,6 +75,13 @@ function isReadingCompleted(entry) {
   return ["completed", "complete", "finished", "done", "history"].includes(status)
     || getReadingProgressPercent(entry) >= 100
     || (total > 0 && Number(entry.chapters_read || 0) >= total);
+}
+
+function isReadingStarted(entry) {
+  return getReadingProgressPercent(entry) > 0
+    || Number(entry.chapters_read || 0) > 0
+    || Number(entry.last_chapter_number || 1) > 1
+    || Number(entry.last_paragraph_index || 0) > 0;
 }
 
 function isEnglishStory(book) {
@@ -1033,6 +1041,7 @@ export default function HomePage({ user }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [feedError, setFeedError] = useState("");
   const [recommendationSections, setRecommendationSections] = useState([]);
   // Server-side recommendation feed: full rows (15 / 30) with no story twice.
   const [homeFeed, setHomeFeed] = useState(null);
@@ -1156,8 +1165,11 @@ export default function HomePage({ user }) {
             getHomeFeed({ refresh: true }).catch(() => null),
           ]);
           applyHomeBootstrap(boot, recommendationRes, trackedSeeds, trackedIds, sectionsRes);
-          setRecommendationSections(Array.isArray(sectionsRes?.sections) ? sectionsRes.sections : []);
-          setHomeFeed(feedRes && Array.isArray(feedRes.sections) ? feedRes : null);
+          const refreshedSections = Array.isArray(sectionsRes?.sections) ? sectionsRes.sections : [];
+          const refreshedFeed = feedRes && Array.isArray(feedRes.sections) && feedRes.sections.length ? feedRes : null;
+          setFeedError(!refreshedFeed && refreshedSections.length === 0 ? "Recommendations could not load right now." : "");
+          setRecommendationSections(refreshedSections);
+          setHomeFeed(refreshedFeed);
           setEnglishOnlyNewUser((feedRes || sectionsRes)?.english_only_new_user === true);
         } catch (refreshError) {
           setRefreshMessage(`Could not refresh stories: ${refreshError.message || "Please try again."}`);
@@ -1368,7 +1380,7 @@ export default function HomePage({ user }) {
           getGenreStoryCounts().catch((countError) => ({ items: [], error: countError.message || "Genre counts could not load." })),
           getPublicLandingStats().catch(() => null),
           getPublicReviews().catch(() => ({ items: [] })),
-          getPublicReadingLists(),
+          getPublicReadingLists().catch(() => ({ items: [] })),
           getHomeFeed().catch(() => null),
         ]);
         const hasFeedSections = Boolean(feedRes && Array.isArray(feedRes.sections) && feedRes.sections.length);
@@ -1400,7 +1412,10 @@ export default function HomePage({ user }) {
           setTopReviews(reviewRes?.items || []);
           const publicLists = Array.isArray(listRes?.items) ? listRes.items : [];
           setHomeReadingLists(publicLists.filter((list) => Number(list?.story_count || 0) > 0));
-          setRecommendationSections(Array.isArray(recoSectionsRes?.sections) ? recoSectionsRes.sections : []);
+          const loadedSections = Array.isArray(recoSectionsRes?.sections) ? recoSectionsRes.sections : [];
+          const feedFailed = !hasFeedSections && loadedSections.length === 0;
+          setFeedError(feedFailed ? "Recommendations could not load right now." : "");
+          setRecommendationSections(loadedSections);
           setHomeFeed(hasFeedSections ? feedRes : null);
           setEnglishOnlyNewUser((feedRes || recoSectionsRes)?.english_only_new_user === true);
         }
@@ -1508,7 +1523,7 @@ export default function HomePage({ user }) {
         }).filter(Boolean);
         if (active) {
           setLibraryIds(new Set(stories.map((book) => String(book.id))));
-          setContinueReading(stories.filter((book) => !isReadingCompleted(book)));
+          setContinueReading(stories.filter((book) => !isReadingCompleted(book) && isReadingStarted(book)));
         }
       } catch {
         if (active) {
@@ -1521,26 +1536,55 @@ export default function HomePage({ user }) {
   }, [user?.user_id, user?.id, user?.email]);
 
   const displayRecommendationSections = useMemo(() => {
-    const source = Array.isArray(homeFeed?.sections)
-      ? homeFeed.sections
-      : recommendationSections;
-    return source.map((section) => {
-      const sourceBooks = Array.isArray(section?.books)
-        ? section.books
-        : Array.isArray(section?.items)
-          ? section.items
-          : [];
+    const byKey = new Map();
+    const keepBooks = (source) => {
       const rowIds = new Set();
-      const books = sourceBooks.filter((book) => {
+      return (Array.isArray(source) ? source : []).filter((book) => {
         const id = String(book?.id ?? "");
         const title = String(book?.title || "").trim();
         if (!id || id === "0" || !title || rowIds.has(id)) return false;
         rowIds.add(id);
         return true;
       });
-      return { ...section, books, items: books };
-    }).filter((section) => section.books.length > 0);
-  }, [homeFeed, recommendationSections]);
+    };
+    const addSection = (section) => {
+      if (!section) return;
+      const sourceBooks = Array.isArray(section?.books)
+        ? section.books
+        : Array.isArray(section?.items)
+          ? section.items
+          : [];
+      const books = keepBooks(sourceBooks);
+      if (!books.length) return;
+      const key = String(section?.key || "");
+      if (key) byKey.set(key, { ...section, books, items: books });
+      else byKey.set(`legacy_${byKey.size}`, { ...section, books, items: books });
+    };
+    // Legacy sections first; the ranked feed overrides matching keys.
+    (Array.isArray(recommendationSections) ? recommendationSections : []).forEach(addSection);
+    (Array.isArray(homeFeed?.sections) ? homeFeed.sections : []).forEach(addSection);
+    // Fallback so the headline shelves are never silently missing when the
+    // feed endpoint is empty or errors but the legacy recommendations work.
+    const fallbackBooks = keepBooks(mergeUniqueBooks(
+      Array.isArray(data?.recommendations) ? data.recommendations : [],
+      Array.isArray(data?.discover_books) ? data.discover_books : [],
+    ));
+    if (!byKey.has("recommended_for_you") && fallbackBooks.length) {
+      const books = fallbackBooks.slice(0, 30);
+      byKey.set("recommended_for_you", { key: "recommended_for_you", title: "Recommended For You", subtitle: "Picked for your taste", four_pack: true, books, items: books });
+    }
+    if (!byKey.has("trending_now")) {
+      const trendingFallback = keepBooks(mergeUniqueBooks(
+        Array.isArray(data?.trending) ? data.trending : [],
+        fallbackBooks,
+      ));
+      if (trendingFallback.length) {
+        const books = trendingFallback.slice(0, 15);
+        byKey.set("trending_now", { key: "trending_now", title: "Trending Now", subtitle: "What readers can't put down", four_pack: false, books, items: books });
+      }
+    }
+    return [...byKey.values()].filter((section) => section.books.length > 0);
+  }, [data?.discover_books, data?.recommendations, data?.trending, homeFeed, recommendationSections]);
   const recommendationPool = useMemo(() => {
     const hero = Array.isArray(homeFeed?.hero) ? homeFeed.hero : [];
     return mergeUniqueBooks(
@@ -1658,7 +1702,17 @@ export default function HomePage({ user }) {
       remaining: [],
     };
   }, [displayHeroBooks, recommendedShelfBooks, trendingShelfBooks]);
-  const topGenres = genreStoryCounts;
+  const topGenres = useMemo(() => {
+    const byName = new Map();
+    for (const item of genreStoryCounts) {
+      const name = canonicalGenre(item?.name);
+      if (!name) continue;
+      const key = name.toLowerCase();
+      if (!byName.has(key)) byName.set(key, { name, story_count: 0 });
+      byName.get(key).story_count = Math.max(byName.get(key).story_count, Number(item?.story_count) || 0);
+    }
+    return [...byName.values()].sort((a, b) => b.story_count - a.story_count);
+  }, [genreStoryCounts]);
 
   usePageMeta({
     title: qParam ? `Search results for "${qParam}" | Wingsaga` : genreFilter ? `${genreFilter} Stories | Wingsaga` : "Home | Free Stories on Wingsaga",
@@ -1721,15 +1775,23 @@ export default function HomePage({ user }) {
             data-recommendation-section-key={recommendedFeedRow?.key || "for_you"}
             onClickCapture={(event) => trackRecommendationClick(recommendedFeedRow?.key || "for_you", event)}
           >
-            <TrendingGrid
-              title="Recommended For You"
-              subtitle={recommendedFeedRow?.subtitle || data?.recommendation_reason || "Based on your reading history"}
-              books={allocatedHomeSections.recommended}
-              seeAllTo={null}
-              carousel
-              fourPack
-              deferUntilVisible
-            />
+            {allocatedHomeSections.recommended.length ? (
+              <TrendingGrid
+                title="Recommended For You"
+                subtitle={recommendedFeedRow?.subtitle || data?.recommendation_reason || "Based on your reading history"}
+                books={allocatedHomeSections.recommended}
+                seeAllTo={null}
+                carousel
+                fourPack
+                deferUntilVisible
+              />
+            ) : (
+              <div className="home-shelf-empty card-panel" role="status">
+                <h2>Recommended For You</h2>
+                <p className="meta">{feedError || "We couldn't load recommendations just now."}</p>
+                <button type="button" className="btn btn-primary btn-sm" onClick={refreshHome} disabled={refreshing}>{refreshing ? "Retrying…" : "Try again"}</button>
+              </div>
+            )}
           </section>
           <ContinueReadingShelf books={displayContinueReading} onResume={resumeReading} resumingId={resumingId} resumeMessage={resumeMessage} showEmpty />
           <section className="home-top-genres trending-section full-bleed" aria-labelledby="home-top-genres-title">
@@ -1764,7 +1826,15 @@ export default function HomePage({ user }) {
             data-recommendation-section-key="trending_now"
             onClickCapture={(event) => trackRecommendationClick("trending_now", event)}
           >
-            <TrendingGrid title="Trending Now" books={allocatedHomeSections.trending} seeAllTo={null} carousel deferUntilVisible />
+            {allocatedHomeSections.trending.length ? (
+              <TrendingGrid title="Trending Now" books={allocatedHomeSections.trending} seeAllTo={null} carousel deferUntilVisible />
+            ) : (
+              <div className="home-shelf-empty card-panel" role="status">
+                <h2>Trending Now</h2>
+                <p className="meta">{feedError || "We couldn't load trending stories just now."}</p>
+                <button type="button" className="btn btn-primary btn-sm" onClick={refreshHome} disabled={refreshing}>{refreshing ? "Retrying…" : "Try again"}</button>
+              </div>
+            )}
           </section>
           {homeReadingLists.length ? <ReadingListsRow lists={homeReadingLists} /> : null}
           {additionalRecommendationRows.map((section) => (

@@ -31,7 +31,7 @@ from typing import Any
 from fastapi import Body, Depends, HTTPException, Query, Request, Response
 
 from .core.config import get_settings
-from .services import click_model, geoip, model_recs, regional_config
+from .services import click_model, geoip, model_recs, regional_config, reco_service
 from .services import recommendation_store as reco_store
 from .services import visitor as visitor_store
 from .services.reco_engine import LANGUAGE_LABELS, RecommendationEngine
@@ -162,7 +162,7 @@ def register_recommendation_routes(main_mod) -> None:
             "language_options": language_options,
         }
 
-    def _cached(key: str, compute) -> dict[str, Any]:
+    def _cached(key: str, compute, should_cache=None) -> dict[str, Any]:
         try:
             cached = reco_store.cache_get(key, fetch_all, logger)
         except Exception:
@@ -170,10 +170,17 @@ def register_recommendation_routes(main_mod) -> None:
         if cached is not None:
             return cached
         payload = compute()
-        try:
-            reco_store.cache_set(key, payload, execute_write, logger, _cache_seconds())
-        except Exception as exc:
-            logger.debug("recommendation cache write skipped: %s", exc)
+        cacheable = True
+        if should_cache is not None:
+            try:
+                cacheable = bool(should_cache(payload))
+            except Exception:
+                cacheable = True
+        if cacheable:
+            try:
+                reco_store.cache_set(key, payload, execute_write, logger, _cache_seconds())
+            except Exception as exc:
+                logger.debug("recommendation cache write skipped: %s", exc)
         return payload
 
     def _feed_context(
@@ -516,11 +523,20 @@ def register_recommendation_routes(main_mod) -> None:
                     "sections": [],
                     "ranked_ids": [],
                     "personalized": False,
+                    "error": True,
                     "country": country_name,
                     "country_code": country_code,
                 }
 
-        result = _cached(key, compute)
+        # Never cache an empty or errored feed: a transient failure must not
+        # hide recommendations for the whole cache TTL.
+        result = _cached(
+            key,
+            compute,
+            should_cache=lambda payload: bool(
+                (payload or {}).get("sections") or (payload or {}).get("hero")
+            ) and not (payload or {}).get("error"),
+        )
         _record_feed_exposures(
             result,
             uid=uid,

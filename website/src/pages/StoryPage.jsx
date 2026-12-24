@@ -144,6 +144,9 @@ export default function StoryPage({ user }) {
       setLiked(nowLiked);
       if (Number.isFinite(Number(res?.likes_count))) {
         setBook((current) => current ? { ...current, likes_count: Number(res.likes_count) } : current);
+      } else {
+        // Keep the visible count in step even when the API omits the total.
+        setBook((current) => current ? { ...current, likes_count: Math.max(0, Number(current.likes_count || 0) + (nowLiked ? 1 : -1)) } : current);
       }
       if (res?.self) setMsg("You cannot like your own story.");
       else setMsg((current) => (current === "Liked" || current === "Unliked" ? "" : current));
@@ -215,6 +218,11 @@ export default function StoryPage({ user }) {
   async function onAddList(listId) {
     try {
       await addReadingListItem(listId, Number(id));
+      setReadingLists((current) => current.map((list) => (
+        Number(list.id) === Number(listId)
+          ? { ...list, story_count: Number(list.story_count || list.books_count || 0) + 1 }
+          : list
+      )));
       setMsg("Saved to your reading list.");
       setListOpen(false);
     } catch (e) {

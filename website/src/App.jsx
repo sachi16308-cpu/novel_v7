@@ -43,6 +43,29 @@ const AccountGenres = lazy(() => import("./pages/AccountPage").then((module) => 
 const AccountWarnings = lazy(() => import("./pages/AccountPage").then((module) => ({ default: module.AccountWarnings })));
 const AccountLegal = lazy(() => import("./pages/AccountPage").then((module) => ({ default: module.AccountLegal })));
 const AccountLanguage = lazy(() => import("./pages/AccountPage").then((module) => ({ default: module.AccountLanguage })));
+const AboutPage = lazy(() => import("./pages/AboutPage"));
+const ContentGuidelinesPage = lazy(() => import("./pages/ContentGuidelinesPage"));
+
+function defaultRouteTitle(pathname) {
+  if (pathname === "/library" || pathname === "/my/library") return "Your Library | Wingsaga";
+  if (pathname === "/profile" || pathname === "/me") return "Profile | Wingsaga";
+  if (pathname.startsWith("/write") || pathname.startsWith("/edit")) return "Write Studio | Wingsaga";
+  if (pathname.startsWith("/manage-stories")) return "Manage Stories | Wingsaga";
+  if (pathname.startsWith("/notifications")) return "Notifications | Wingsaga";
+  if (pathname === "/community") return "Community | Wingsaga";
+  if (pathname === "/contests") return "Contests | Wingsaga";
+  if (pathname === "/about") return "About Wingsaga | Our Story";
+  if (pathname === "/content-guidelines") return "Content Guidelines | Wingsaga";
+  if (pathname.startsWith("/privacy")) return "Privacy Policy | Wingsaga";
+  if (pathname.startsWith("/terms")) return "Terms of Service | Wingsaga";
+  if (pathname.startsWith("/cookies") || pathname.startsWith("/cookie-policy")) return "Cookie Policy | Wingsaga";
+  if (pathname.startsWith("/help") || pathname.startsWith("/account/help")) return "Help Centre | Wingsaga";
+  if (pathname.startsWith("/contact") || pathname.startsWith("/account/contact")) return "Contact Us | Wingsaga";
+  if (pathname.startsWith("/account")) return "Account Settings | Wingsaga";
+  if (pathname.startsWith("/authors/")) return "Author | Wingsaga";
+  if (pathname === "/login") return "Sign in | Wingsaga";
+  return "Wingsaga | Read and Write Stories";
+}
 
 export default function App() {
   const location = useLocation();
@@ -71,6 +94,13 @@ export default function App() {
     if (location.state?.preserveScrollOnNavigation) return;
     window.scrollTo(0, 0);
   }, [location.pathname, location.search, location.state?.preserveScrollOnNavigation]);
+
+  // Fallback document title for routes that do not call usePageMeta. Layout
+  // effects run before the passive effects in PageMeta, so pages that set a
+  // richer title still win.
+  useLayoutEffect(() => {
+    document.title = defaultRouteTitle(location.pathname);
+  }, [location.pathname]);
 
   useEffect(() => {
     const aura = cursorAuraRef.current;
@@ -274,6 +304,20 @@ export default function App() {
                 <Route path="/account/terms" element={<AccountLegal kind="terms" />} />
                 <Route path="/account/privacy" element={<AccountLegal kind="privacy" />} />
                 <Route path="/account/cookies" element={<AccountLegal kind="cookies" />} />
+                {/* Canonical top-level legal, about and support URLs (also
+                    required for advertising and search review). */}
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/content-guidelines" element={<ContentGuidelinesPage />} />
+                <Route path="/privacy" element={<AccountLegal kind="privacy" />} />
+                <Route path="/privacy-policy" element={<AccountLegal kind="privacy" />} />
+                <Route path="/terms" element={<AccountLegal kind="terms" />} />
+                <Route path="/terms-of-service" element={<AccountLegal kind="terms" />} />
+                <Route path="/cookies" element={<AccountLegal kind="cookies" />} />
+                <Route path="/cookie-policy" element={<AccountLegal kind="cookies" />} />
+                <Route path="/help" element={<AccountHelp />} />
+                <Route path="/contact" element={<AccountContact user={user} />} />
+                <Route path="/me" element={<Navigate to="/profile" replace />} />
+                <Route path="/explore" element={<Navigate to="/" replace />} />
 
                 <Route path="/audiobooks" element={<AudiobooksPage />} />
                 <Route path="/galatea" element={<Navigate to="/genres/Stories" replace />} />

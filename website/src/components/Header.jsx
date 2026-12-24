@@ -550,7 +550,7 @@ export default function Header({ user, onLogout, onAuthSuccess }) {
           </button>
 
           <Link to="/" className="logo" onClick={closeMenu} aria-label="Wingsaga home">
-            <img className="logo-mark" src={theme === "dark" ? "/assets/wingsaga-logo-dark.jpeg" : "/assets/wingsaga-logo-light.jpeg"} alt="" />
+            <img className="logo-mark" src={theme === "dark" ? "/assets/wingsaga-logo-dark.jpeg" : "/assets/wingsaga-logo-light.jpeg"} alt="" width="40" height="40" loading="eager" decoding="async" />
             <span className="header-brand-name">Wingsaga</span>
           </Link>
 

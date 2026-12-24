@@ -72,11 +72,13 @@ Where processing relies on consent, you may withdraw that consent as permitted b
 
 5. Advertising and Analytics
 
-Wingsaga does not currently offer advertising or advertising-based monetization features. Wingsaga also does not currently intend to use analytics for advertising or audience-tracking purposes.
+Wingsaga may display advertising served by Google AdSense and other advertising partners to keep the service free to read. Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this website or other websites.
 
-However, technical information may be processed by hosting, authentication, security, or other infrastructure providers used to operate the service. Their actual practices should be reviewed to ensure this Policy accurately describes the data handling that occurs.
+Google's use of advertising cookies enables it and its partners to serve ads to you based on your visit to Wingsaga and/or other sites on the Internet. You may opt out of personalised advertising by visiting Google Ads Settings (https://www.google.com/settings/ads) or by using the consent controls offered on the site where required.
 
-If Wingsaga introduces advertising, analytics, or other materially different processing in the future, this Policy will be updated and any notices, choices, or consents required by applicable law will be provided.
+We may also use privacy-friendly analytics to understand how readers use the service and to improve recommendations. Where required by applicable law, we ask for your consent before setting non-essential cookies or using your data for personalised advertising.
+
+Technical information may be processed by hosting, authentication, security, or other infrastructure providers used to operate the service.
 
 6. Google Sign-In and Third-Party Providers
 
@@ -172,11 +174,11 @@ Age screening, content controls, and reporting safeguards must be implemented in
 
 14. Cookies and Similar Technologies
 
-The Wingsaga website may use cookies or similar technologies for functions such as account authentication, session management, security, or remembering preferences, depending on its implementation.
+The Wingsaga website uses cookies and similar technologies for account authentication, session management, security, remembering preferences, and measuring and personalising recommendations.
 
-The actual cookies and technologies used depend on the website and integrated third-party services. Wingsaga's published disclosures should reflect the cookies and technologies that are actually in use.
+Third-party advertising partners, including Google AdSense, may set cookies to show relevant ads, limit how often you see an ad, and measure ad performance. You can learn more about how Google uses cookies at https://policies.google.com/technologies/ads.
 
-Where consent is required for non-essential cookies or similar technologies, an appropriate consent mechanism should be provided. You may also be able to manage cookies through your browser settings, although disabling certain cookies may affect website functionality.
+Where consent is required for non-essential cookies or personalised advertising, we request it through the consent controls on the site. You can change your choices at any time through our Cookie Policy or your browser settings, although disabling certain cookies may affect website functionality.
 
 15. External Links
 

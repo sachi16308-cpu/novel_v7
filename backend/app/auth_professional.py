@@ -104,6 +104,7 @@ def apply_professional_auth(main_mod) -> None:
     _restore_account_on_login = main_mod._restore_account_on_login
     _user_access_block_reason = main_mod._user_access_block_reason
     _sign_token = main_mod._sign_token
+    require_admin = main_mod.require_admin
     original_require_user = main_mod.require_user
     original_optional_user = main_mod.optional_user
     sessions_table_ready = False
@@ -878,25 +879,19 @@ def apply_professional_auth(main_mod) -> None:
         if rows:
             r0 = rows[0]
             user_id = int(r0["id"] if isinstance(r0, dict) else r0[0])
-            # Always clear moderation so guest can never get stuck after admin delete/ban
+            # Banned, suspended or deleted guests must not get a fresh session.
+            _assert_user_can_login(user_id)
             try:
                 execute_write(
                     """
                     UPDATE app_users
-                    SET provider='guest', device_id=%s, last_login_at=CURRENT_TIMESTAMP,
-                        is_deleted=0, is_banned=0, is_suspended=0, suspended_until=NULL
+                    SET provider='guest', device_id=%s, last_login_at=CURRENT_TIMESTAMP
                     WHERE id=%s
                     """,
                     (device_id, user_id),
                 )
             except Exception:
-                try:
-                    execute_write(
-                        "UPDATE app_users SET provider='guest', device_id=%s, last_login_at=CURRENT_TIMESTAMP WHERE id=%s",
-                        (device_id, user_id),
-                    )
-                except Exception:
-                    pass
+                pass
         else:
             user_id, _ = execute_write(
                 """
@@ -914,7 +909,6 @@ def apply_professional_auth(main_mod) -> None:
                 raise HTTPException(status_code=500, detail="Could not create guest account")
 
         user_id = int(user_id)
-        # Do NOT call _assert_user_can_login — guests must always be able to continue
         return complete_web_auth({
             "id": user_id,
             "email": email,
@@ -940,7 +934,7 @@ def apply_professional_auth(main_mod) -> None:
         pass
 
     @app.post("/api/admin/users/{user_id}/revoke-sessions")
-    def admin_revoke_sessions(user_id: int):
+    def admin_revoke_sessions(user_id: int, _: dict[str, Any] = Depends(require_admin)):
         bump_token_version(user_id)
         return {"ok": True, "user_id": user_id}
 
@@ -976,17 +970,21 @@ def apply_professional_auth(main_mod) -> None:
         bump_token_version(user_id)
 
     @app.post("/api/admin/users/{user_id}/ban")
-    def admin_ban_user(user_id: int):
+    def admin_ban_user(user_id: int, _: dict[str, Any] = Depends(require_admin)):
         _set_flag(user_id, is_banned=1)
         return {"ok": True, "is_banned": True}
 
     @app.post("/api/admin/users/{user_id}/unban")
-    def admin_unban_user(user_id: int):
+    def admin_unban_user(user_id: int, _: dict[str, Any] = Depends(require_admin)):
         _set_flag(user_id, is_banned=0)
         return {"ok": True, "is_banned": False}
 
     @app.post("/api/admin/users/{user_id}/suspend")
-    def admin_suspend_user(user_id: int, payload: dict[str, Any] = Body(default=None)):
+    def admin_suspend_user(
+        user_id: int,
+        payload: dict[str, Any] = Body(default=None),
+        _: dict[str, Any] = Depends(require_admin),
+    ):
         days = 7
         if isinstance(payload, dict):
             days = int(payload.get("days") or 7)
@@ -995,12 +993,12 @@ def apply_professional_auth(main_mod) -> None:
         return {"ok": True, "is_suspended": True, "suspended_until": until}
 
     @app.post("/api/admin/users/{user_id}/unsuspend")
-    def admin_unsuspend_user(user_id: int):
+    def admin_unsuspend_user(user_id: int, _: dict[str, Any] = Depends(require_admin)):
         _set_flag(user_id, is_suspended=0, suspended_until=None)
         return {"ok": True, "is_suspended": False}
 
     @app.post("/api/admin/users/{user_id}/activate")
-    def admin_activate_user(user_id: int):
+    def admin_activate_user(user_id: int, _: dict[str, Any] = Depends(require_admin)):
         _set_flag(user_id, is_banned=0, is_suspended=0, is_deleted=0, suspended_until=None)
         return {
             "ok": True,
@@ -1012,7 +1010,7 @@ def apply_professional_auth(main_mod) -> None:
         }
 
     @app.post("/api/admin/users/{user_id}/restore")
-    def admin_restore_user(user_id: int):
+    def admin_restore_user(user_id: int, _: dict[str, Any] = Depends(require_admin)):
         _set_flag(user_id, is_deleted=0, is_banned=0, is_suspended=0, suspended_until=None)
         return {
             "ok": True,

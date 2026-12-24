@@ -727,7 +727,7 @@ def _run_recommendation_seed(result: dict[str, Any], *, on_vercel: bool) -> None
     enabled = (
         configured.strip().lower() in ("1", "true", "yes")
         if configured is not None
-        else not on_vercel
+        else False
     )
     if not enabled:
         result["recommendation_seed"] = {
@@ -991,7 +991,7 @@ def run_startup_tasks() -> dict[str, Any]:
         # Use local connection wrappers (execute_write lives in main.py, not database).
         try:
             enable_inkitt = _os.getenv("ENABLE_INKITT_SEED", "").strip().lower() in ("1", "true", "yes")
-            auto_inkitt = _os.getenv("AUTO_RUN_INKITT_SEED", "true").strip().lower() in ("1", "true", "yes")
+            auto_inkitt = _os.getenv("AUTO_RUN_INKITT_SEED", "false").strip().lower() in ("1", "true", "yes")
             if auto_inkitt or enable_inkitt:
                 from .inkitt_seed import ensure_inkitt_catalog
 
@@ -1196,7 +1196,7 @@ def run_startup_tasks() -> dict[str, Any]:
     LOGGER.info("Startup tasks finished: %s", result)
 
     # The idempotent story catalog seed runs on startup by default.
-    _run_inkitt = _os.getenv("AUTO_RUN_INKITT_SEED", "true").strip().lower() in ("1", "true", "yes")
+    _run_inkitt = _os.getenv("AUTO_RUN_INKITT_SEED", "false").strip().lower() in ("1", "true", "yes")
     if not _run_inkitt and _os.getenv("ENABLE_INKITT_SEED", "").strip().lower() in ("1", "true", "yes"):
         _run_inkitt = True
     if not _run_inkitt:

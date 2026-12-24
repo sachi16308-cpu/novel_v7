@@ -74,6 +74,7 @@ export default function ChapterPage({ user }) {
   const [searchParams] = useSearchParams();
   const paragraphParam = Number(searchParams.get("paragraph") || 0);
   const resumeParagraph = Number.isFinite(paragraphParam) ? Math.max(0, Math.floor(paragraphParam)) : 0;
+  const [resumeFromStorage, setResumeFromStorage] = useState(0);
   const navigate = useNavigate();
   const guest = isGuestUser(user);
   const [book, setBook] = useState(null);
@@ -121,6 +122,7 @@ export default function ChapterPage({ user }) {
   const [readingProgress, setReadingProgress] = useState(0);
   const [chapterProgress, setChapterProgress] = useState(0);
   const [readingParagraph, setReadingParagraph] = useState(resumeParagraph);
+  const [savedResumeLoaded, setSavedResumeLoaded] = useState(false);
   const chapterProgressRef = useRef(0);
   chapterProgressRef.current = chapterProgress;
   const progressTimer = useRef(null);
@@ -263,8 +265,9 @@ export default function ChapterPage({ user }) {
     [chapters],
   );
   const paragraphWordCounts = useMemo(() => paragraphs.map(({ text }) => wordCount(text)), [paragraphs]);
+  const effectiveResumeParagraph = resumeParagraph > 0 ? resumeParagraph : resumeFromStorage;
   const safeResumeParagraph = paragraphs.length
-    ? Math.min(resumeParagraph, paragraphs.length - 1)
+    ? Math.min(effectiveResumeParagraph, paragraphs.length - 1)
     : 0;
   const totalBookWords = useMemo(
     () => chapterWordCounts.reduce((total, count) => total + count, 0),
@@ -300,6 +303,34 @@ export default function ChapterPage({ user }) {
     });
     return () => { active = false; };
   }, [id, guest, isStoryOwner, user?.id, user?.user_id]);
+
+  // Resume the saved paragraph on a direct reload when the URL has no
+  // ?paragraph parameter. Only apply it when the saved chapter matches.
+  useEffect(() => {
+    if (paragraphParam > 0 || guest || !getToken() || !chapter?.id) return undefined;
+    const currentNumber = Number(chapter?.chapter_number || chapterNumber || 1);
+    let active = true;
+    const applyEntry = (entry) => {
+      if (!entry || !active) return;
+      const savedChapter = Number(entry.last_chapter_number || 0);
+      const savedParagraph = Number(entry.last_paragraph_index || 0);
+      if (savedChapter === currentNumber && savedParagraph > 0) {
+        setResumeFromStorage(Math.floor(savedParagraph));
+      }
+    };
+    const userId = user?.user_id || user?.id;
+    const localEntry = getLocalReadingEntries(userId).find(
+      (entry) => String(entry.book_id || entry.book?.id || entry.id).replace(/^local-/, "") === String(id),
+    );
+    applyEntry(localEntry);
+    getLibrary().then((response) => {
+      if (!active) return;
+      const entries = Array.isArray(response?.items) ? response.items : Array.isArray(response) ? response : [];
+      const entry = entries.find((item) => String(item.book_id || item.book?.id) === String(id));
+      applyEntry(entry);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [chapter?.id, chapter?.chapter_number, chapterNumber, id, paragraphParam, guest, user?.id, user?.user_id]);
 
   useEffect(() => {
     if (isStoryOwner) {
@@ -389,6 +420,12 @@ export default function ChapterPage({ user }) {
     }
     const completed = completedStoryRef.current || progress >= 100;
     if (completed) completedStoryRef.current = true;
+    // Count the current chapter once the reader reaches its end, even before
+    // they open the next chapter.
+    const currentChapterPercent = chapterProgressAtParagraph(paragraphIndex);
+    const chaptersReadForPosition = completed
+      ? chapters.length
+      : Math.min(chapters.length, Math.max(0, idx) + (currentChapterPercent >= 90 ? 1 : 0));
     const payload = {
       book_id: Number(id),
       reading_status: completed ? "Completed" : "Reading",
@@ -396,7 +433,7 @@ export default function ChapterPage({ user }) {
       chapters: chapters.length,
       last_chapter_number: chapterNumber,
       last_paragraph_index: paragraphIndex,
-      chapters_read: completed ? chapters.length : Math.max(0, idx),
+      chapters_read: chaptersReadForPosition,
       reading_progress_percent: progress,
       primary_genre: book?.primary_genre || book?.genre || "",
       title: book?.title || "Story",
@@ -956,11 +993,22 @@ export default function ChapterPage({ user }) {
   }
 
   function adjustFontSize(amount) {
-    setFontSize((current) => {
-      const next = Math.max(16, Math.min(26, current + amount));
-      localStorage.setItem("novelhub_reader_font_size", String(next));
-      return next;
-    });
+    // Keep the paragraph the reader is looking at in the same screen position
+    // while the text size changes.
+    const anchor = document.querySelector(`[data-reader-paragraph="${readingParagraph}"]`)
+      || document.querySelector("[data-reader-paragraph]");
+    const beforeTop = anchor ? anchor.getBoundingClientRect().top : null;
+    const next = Math.max(16, Math.min(26, fontSize + amount));
+    setFontSize(next);
+    localStorage.setItem("novelhub_reader_font_size", String(next));
+    setMsg(`Text size ${next}px`);
+    if (anchor && beforeTop != null) {
+      window.requestAnimationFrame(() => {
+        const afterTop = anchor.getBoundingClientRect().top;
+        const delta = afterTop - beforeTop;
+        if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: "instant" });
+      });
+    }
   }
 
   function toggleWarmPage() {
@@ -1004,8 +1052,8 @@ export default function ChapterPage({ user }) {
               <small>{book?.author_name || book?.author || "Wingsaga"}</small>
             </span>
           </Link>
-          <span className="reader-book-progress" aria-label={`${readingProgress}% of story read, part ${chapterNumber}, paragraph ${readingParagraph + 1}`}>
-            <strong>{readingProgress}%</strong><span>of story read</span>
+          <span className="reader-book-progress" aria-label={`${chapterProgress}% of chapter read, part ${chapterNumber}, paragraph ${readingParagraph + 1}`}>
+            <strong>{chapterProgress}%</strong><span>of chapter read</span>
             <small>Part {chapterNumber} · Paragraph {readingParagraph + 1}</small>
           </span>
         </nav>
@@ -1154,11 +1202,6 @@ export default function ChapterPage({ user }) {
                       })()}
                     </div>
                   </div>
-                  {i === midAdIndex ? (
-                    <aside className="reader-ad-slot reader-ad-slot-mid" aria-label="Advertisement placement">
-                      <strong>Advertisement</strong><span>Sponsored placement</span>
-                    </aside>
-                  ) : null}
                 </div>
                 );
               })

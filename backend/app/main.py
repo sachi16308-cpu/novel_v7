@@ -39,7 +39,6 @@ DB_INIT_EXCEPTIONS = (sqlite3.Error, FileNotFoundError, OSError, ValueError)
 if mysql_connector is not None:
     DB_INIT_EXCEPTIONS = (mysql_connector.Error, sqlite3.Error, FileNotFoundError, OSError, ValueError)
 
-app = FastAPI(title="Novel Mobile Backend")
 LOGGER = logging.getLogger(__name__)
 UPLOAD_ROOT = Path(os.getenv("UPLOAD_DIR", "./uploads")).resolve()
 JWT_SECRET = os.getenv("JWT_SECRET", "dev-secret-key-change-in-production")
@@ -48,11 +47,22 @@ _runtime_env = os.getenv("ENV", "").strip().lower()
 _is_production_runtime = _runtime_env in {"prod", "production"} or bool(
     os.getenv("VERCEL") or os.getenv("VERCEL_ENV")
 )
+app = FastAPI(
+    title="Novel Mobile Backend",
+    docs_url=None if _is_production_runtime else "/docs",
+    redoc_url=None if _is_production_runtime else "/redoc",
+    openapi_url=None if _is_production_runtime else "/openapi.json",
+)
 if _is_production_runtime and JWT_SECRET == "dev-secret-key-change-in-production":
     raise RuntimeError("Set a unique JWT_SECRET before running the backend in production.")
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin_Supun")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "Ux3@f=7x2")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "").strip()
+if _is_production_runtime and not ADMIN_PASSWORD:
+    raise RuntimeError("Set a unique ADMIN_PASSWORD before running the backend in production.")
 ADMIN_TOKEN_EXPIRES_HOURS = int(os.getenv("ADMIN_TOKEN_EXPIRES_HOURS", "24"))
+_ADMIN_LOGIN_FAILURES: dict[str, list[float]] = {}
+_ADMIN_LOGIN_MAX_FAILURES = 5
+_ADMIN_LOGIN_WINDOW_SECONDS = 600
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 # Support multiple acceptable client IDs via comma-separated env var for flexibility
 # e.g. GOOGLE_CLIENT_IDS=android-client-id,web-client-id
@@ -79,8 +89,8 @@ _DEFAULT_CORS = [
 ]
 _extra = [s.strip() for s in os.getenv("CORS_ORIGINS", "").split(",") if s.strip()]
 _CORS_ORIGINS = list(dict.fromkeys(_DEFAULT_CORS + _extra))
-# Allow Vercel previews and Cloudflare quick tunnels, plus local development.
-_CORS_ORIGIN_REGEX = r"https://.*\.(vercel\.app|trycloudflare\.com)|http://localhost(:\d+)?|http://127\.0\.0\.1(:\d+)?"
+# Credentialed CORS is limited to the production site and local development.
+_CORS_ORIGIN_REGEX = r"https://(www\.)?wingsaga\.com|http://localhost(:\d+)?|http://127\.0\.0\.1(:\d+)?"
 
 app.add_middleware(
     CORSMiddleware,
@@ -2091,7 +2101,7 @@ def root():
     return {
         "ok": True,
         "service": "novelhub-api",
-        "docs": "/docs",
+        "docs": None if _is_production_runtime else "/docs",
         "health": "/api/health",
     }
 
@@ -2149,9 +2159,27 @@ def get_content_version(response: Response):
 
 
 @app.post("/api/admin/login")
-def admin_login(payload: AdminLoginRequest):
-    if payload.username != ADMIN_USERNAME or payload.password != ADMIN_PASSWORD:
+def admin_login(payload: AdminLoginRequest, request: Request):
+    if not ADMIN_PASSWORD:
+        raise HTTPException(status_code=503, detail="Admin login is not configured")
+    import time as _time
+
+    client_key = (request.client.host if request.client else "unknown") or "unknown"
+    now = _time.monotonic()
+    recent = [
+        stamp for stamp in _ADMIN_LOGIN_FAILURES.get(client_key, [])
+        if now - stamp < _ADMIN_LOGIN_WINDOW_SECONDS
+    ]
+    _ADMIN_LOGIN_FAILURES[client_key] = recent
+    if len(recent) >= _ADMIN_LOGIN_MAX_FAILURES:
+        raise HTTPException(status_code=429, detail="Too many admin login attempts. Try again later.")
+    username_ok = secrets.compare_digest(payload.username or "", ADMIN_USERNAME)
+    password_ok = secrets.compare_digest(payload.password or "", ADMIN_PASSWORD)
+    if not (username_ok and password_ok):
+        recent.append(now)
+        _ADMIN_LOGIN_FAILURES[client_key] = recent
         raise HTTPException(status_code=401, detail="Invalid admin credentials")
+    _ADMIN_LOGIN_FAILURES.pop(client_key, None)
 
     token = create_admin_token(payload.username)
     return {
@@ -2936,8 +2964,8 @@ def get_user_profile(user_id: int):
         "avatar_url": _row_get(u, "photo_url") or "",
         "cover_url": _row_get(u, "cover_url") or "",
         "bio": _row_get(u, "bio") or "",
-        "gender": _row_get(u, "gender") or "",
-        "birth_date": str(_row_get(u, "birth_date") or ""),
+        # Gender and full birth date are private profile fields. They are only
+        # returned by /api/me to the signed-in owner, never publicly.
         "country": _row_get(u, "country") or "",
         "facebook_url": _row_get(u, "facebook_url") or "",
         "youtube_url": _row_get(u, "youtube_url") or "",
@@ -3328,7 +3356,7 @@ async def upload_image(
     file: UploadFile = File(...),
     _: dict[str, Any] = Depends(require_admin),
 ):
-    return await _save_uploaded_image(file)
+    return await _save_uploaded_image(file, optimize=True)
 
 
 async def _save_uploaded_image(
@@ -3404,16 +3432,14 @@ async def upload_profile_image(
 
 
 @app.post("/api/support/upload-attachment")
-async def upload_support_attachment(file: UploadFile = File(...)):
-    extension = Path(file.filename or "upload").suffix.lower()
-    if extension not in {".jpg", ".jpeg", ".png", ".webp"}:
-        raise HTTPException(status_code=400, detail="Unsupported attachment format")
-
-    filename = f"support-{uuid4().hex}{extension}"
-    content = await file.read()
-    # Store bytes in durable media storage; Vercel's local filesystem is ephemeral.
-    path = _store_media_bytes(content, filename, "image/jpeg")
-    return {"path": path, "filename": filename}
+async def upload_support_attachment(
+    file: UploadFile = File(...),
+    _user: dict[str, Any] = Depends(require_user),
+):
+    # Authenticated + size-capped + decoded and re-encoded as WebP (same rules
+    # as writer images) so raw files can never be stored or served.
+    result = await _save_uploaded_image(file, optimize=True)
+    return {"path": result.get("path", ""), "filename": result.get("filename", "")}
 
 
 _BOOTSTRAP_CACHE: dict[str, Any] | None = None
@@ -4220,6 +4246,7 @@ def search_stories(
     publicly_available = f"({public_status} OR ({has_published_chapter} AND LOWER(TRIM(COALESCE(status_text, ''))) NOT IN ('private', 'unlisted', 'hidden')))"
 
     def _card(r: dict) -> dict:
+        primary_genre = r.get("primary_genre") or r.get("genre") or ""
         return {
             "id": r.get("id"),
             "title": r.get("title") or "",
@@ -4229,8 +4256,8 @@ def search_stories(
             "accent_hex": r.get("accent_hex") or "#16785F",
             "status_text": r.get("status_text") or "",
             "rating": float(r.get("rating") or 0),
-            "genre": r.get("genre") or "",
-            "primary_genre": r.get("primary_genre") or r.get("genre") or "",
+            "genre": primary_genre,
+            "primary_genre": primary_genre,
             "secondary_genre": r.get("secondary_genre") or "",
             "is_completed": bool(int(r.get("is_completed") or 0)),
             "section_name": r.get("section_name") or "featured",
@@ -4238,6 +4265,8 @@ def search_stories(
             "author_user_id": r.get("user_id"),
             "user_id": r.get("user_id"),
             "language": r.get("language") or "en",
+            "view_count": int(r.get("view_count") or 0),
+            "views": int(r.get("view_count") or 0),
         }
 
     def _find_books(filter_language: bool) -> list[dict[str, Any]]:
@@ -4248,6 +4277,20 @@ def search_stories(
             params.append(language)
         if q_raw:
             like = f"%{q_raw.lower()}%"
+            language_synonyms = {
+                "sinhala": ["sinhala", "sinhalese", "si"],
+                "si": ["sinhala", "sinhalese", "si"],
+                "tamil": ["tamil", "ta"],
+                "ta": ["tamil", "ta"],
+                "english": ["english", "en", "en-us", "eng"],
+                "en": ["english", "en", "en-us", "eng"],
+            }.get(q_raw.lower())
+            language_clause = "OR LOWER(COALESCE(language, '')) LIKE %s"
+            extra_params: list[Any] = [like]
+            if language_synonyms:
+                marks = ", ".join(["%s"] * len(language_synonyms))
+                language_clause = f"OR LOWER(TRIM(COALESCE(language, ''))) IN ({marks})"
+                extra_params = list(language_synonyms)
             conditions.append("""(
                 LOWER(COALESCE(title, '')) LIKE %s
                 OR LOWER(COALESCE(author, '')) LIKE %s
@@ -4255,8 +4298,14 @@ def search_stories(
                 OR LOWER(COALESCE(genre, '')) LIKE %s
                 OR LOWER(COALESCE(primary_genre, '')) LIKE %s
                 OR LOWER(COALESCE(secondary_genre, '')) LIKE %s
+                """ + language_clause + """
+                OR EXISTS (
+                    SELECT 1 FROM book_tags bt
+                    JOIN tags t ON t.id = bt.tag_id
+                    WHERE bt.book_id = books.id AND LOWER(COALESCE(t.name, '')) LIKE %s
+                )
             )""")
-            params.extend([like] * 6)
+            params.extend([like] * 6 + extra_params + [like])
         if g:
             genre_like = f"%{g.lower()}%"
             conditions.append("""(
@@ -4288,6 +4337,7 @@ def search_stories(
                    COALESCE(primary_genre, genre) AS primary_genre,
                    COALESCE(secondary_genre, '') AS secondary_genre,
                    COALESCE(is_completed, 0) AS is_completed,
+                   COALESCE(view_count, 0) AS view_count,
                    section_name, cta_label
             FROM books
             WHERE {' AND '.join(conditions)}

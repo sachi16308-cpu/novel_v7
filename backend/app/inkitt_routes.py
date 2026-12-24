@@ -97,18 +97,20 @@ def register_inkitt_routes(
     @app.get("/api/genres")
     def list_genres():
         _ensure_genres_table()
+        from .genre_taxonomy import canonical_genre
+
         names: list[str] = []
         seen: set[str] = set()
 
         def _add(n: str):
-            n = (n or "").strip()
-            if not n:
+            name = canonical_genre(n)
+            if not name:
                 return
-            key = n.lower()
+            key = name.casefold()
             if key in seen:
                 return
             seen.add(key)
-            names.append(n)
+            names.append(name)
 
         try:
             for row in fetch_all("SELECT name FROM genres ORDER BY name"):
@@ -124,9 +126,15 @@ def register_inkitt_routes(
                 """
                 SELECT DISTINCT genre AS name FROM books
                 WHERE genre IS NOT NULL AND TRIM(genre) <> ''
+                  AND LOWER(TRIM(COALESCE(status_text, ''))) NOT LIKE 'draft%'
+                  AND LOWER(TRIM(COALESCE(status_text, ''))) NOT LIKE 'unpublish%'
+                  AND LOWER(TRIM(COALESCE(status_text, ''))) NOT IN ('private', 'unlisted', 'hidden')
                 UNION
                 SELECT DISTINCT primary_genre AS name FROM books
                 WHERE primary_genre IS NOT NULL AND TRIM(primary_genre) <> ''
+                  AND LOWER(TRIM(COALESCE(status_text, ''))) NOT LIKE 'draft%'
+                  AND LOWER(TRIM(COALESCE(status_text, ''))) NOT LIKE 'unpublish%'
+                  AND LOWER(TRIM(COALESCE(status_text, ''))) NOT IN ('private', 'unlisted', 'hidden')
                 """
             )
             for row in rows:
@@ -141,12 +149,18 @@ def register_inkitt_routes(
         return {"items": names}
 
     @app.post("/api/genres")
-    def create_genre(payload: dict[str, Any] = Body(...)):
-        """Create a genre so it appears in the shared dropdown for all users."""
+    def create_genre(
+        payload: dict[str, Any] = Body(...),
+        _: dict[str, Any] | None = Depends(require_admin) if require_admin else None,
+    ):
+        """Create an official genre. Admin only: public callers cannot extend
+        the shared taxonomy with free-text values."""
         _ensure_genres_table()
-        name = str(payload.get("name") or "").strip()
+        from .genre_taxonomy import canonical_genre
+
+        name = canonical_genre(payload.get("name"))
         if not name:
-            raise HTTPException(status_code=400, detail="Genre name required")
+            raise HTTPException(status_code=400, detail="A valid genre name is required")
         if len(name) > 80:
             raise HTTPException(status_code=400, detail="Genre name too long")
         existing = fetch_all(
