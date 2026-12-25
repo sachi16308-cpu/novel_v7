@@ -25,6 +25,9 @@ Desktop.ini
 !**/.env.example
 **/secrets/
 **/credentials.json
+**/google-services.json
+**/GoogleService-Info.plist
+**/firebase-adminsdk*.json
 *.pem
 *.p12
 *.keystore
@@ -89,7 +92,21 @@ dist/
 *.tsbuildinfo
 
 # Runtime data, logs, and user uploads
+**/uploads/
+**/user_uploads/
+**/input/
+**/inputs/
+**/output/
+**/outputs/
+**/generated/
+**/test-results/
+**/playwright-report/
+**/captures/
+**/screenshots/
+**/.chrome-audit/
+**/.tmp-*
 *.log
+*_log.txt
 *.db
 *.sqlite
 *.sqlite3
@@ -99,6 +116,8 @@ server_log.txt
 /uploads/
 /backend/uploads/
 /website/shots/
+/client-preview/preview-links.txt
+/android/build/
 
 # Local tooling and generated previews
 /.browser-inspect-profile/

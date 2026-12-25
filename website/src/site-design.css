@@ -9999,6 +9999,24 @@ body:has(.home-page) .main,.main:has(.home-page) { background:var(--site-bg) !im
   touch-action: pan-y;
 }
 
+.arrow-carousel-viewport.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.arrow-carousel-viewport.is-dragging .arrow-carousel-track {
+  transition: none !important;
+  cursor: grabbing;
+}
+
+.arrow-carousel-viewport.is-dragging a,
+.arrow-carousel-viewport.is-dragging img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
 .arrow-carousel-track {
   display: flex !important;
   flex-wrap: nowrap;

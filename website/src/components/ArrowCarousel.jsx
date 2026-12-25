@@ -21,7 +21,15 @@ export default function ArrowCarousel({
   const [hasEntered, setHasEntered] = useState(true);
   const [offset, setOffset] = useState(0);
   const [maxOffset, setMaxOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef(null);
+  const offsetRef = useRef(0);
+  const suppressClickRef = useRef(false);
   const itemCount = Children.count(children);
+
+  useEffect(() => {
+    offsetRef.current = offset;
+  }, [offset]);
 
   useEffect(() => {
     if (!deferUntilVisible || hasEntered) return undefined;
@@ -101,6 +109,89 @@ export default function ArrowCarousel({
     setOffset((current) => Math.max(0, Math.min(nextMax, current + direction * step)));
   }
 
+  function getStep() {
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    if (!viewport || !track) return 180;
+    const firstItem = track.querySelector(".arrow-carousel-item");
+    const trackStyles = window.getComputedStyle(track);
+    const gap = Number.parseFloat(trackStyles.columnGap || trackStyles.gap) || 0;
+    return stepByItem && firstItem
+      ? Math.max(1, Math.round(firstItem.getBoundingClientRect().width + gap))
+      : Math.max(180, Math.round(viewport.clientWidth * 0.8));
+  }
+
+  function snapOffset(value) {
+    if (!stepByItem || !maxOffset) return Math.max(0, Math.min(maxOffset, value));
+    const step = getStep();
+    const snapped = Math.round(value / step) * step;
+    return Math.max(0, Math.min(maxOffset, snapped));
+  }
+
+  function handlePointerDown(event) {
+    if (!maxOffset || (event.pointerType === "mouse" && event.button !== 0)) return;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startOffset: offset,
+      lastX: event.clientX,
+      lastTime: event.timeStamp,
+      velocity: 0,
+      active: false,
+      moved: false,
+      horizontal: false,
+    };
+    suppressClickRef.current = false;
+  }
+
+  function handlePointerMove(event) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.active) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) <= Math.abs(dy)) {
+        // Vertical gesture: let the page scroll.
+        dragRef.current = null;
+        return;
+      }
+      drag.active = true;
+      drag.horizontal = true;
+      drag.moved = true;
+      setDragging(true);
+      try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* ignore */ }
+    }
+    event.preventDefault();
+    const elapsed = Math.max(1, event.timeStamp - drag.lastTime);
+    drag.velocity = (event.clientX - drag.lastX) / elapsed;
+    drag.lastX = event.clientX;
+    drag.lastTime = event.timeStamp;
+    const next = Math.max(0, Math.min(maxOffset, drag.startOffset - dx));
+    setOffset(next);
+    if (Math.abs(dx) > 10) suppressClickRef.current = true;
+  }
+
+  function finishPointerDrag(event) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    if (!drag.active) return;
+    setDragging(false);
+    try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* ignore */ }
+    const current = offsetRef.current;
+    const momentum = drag.velocity * 120;
+    setOffset(snapOffset(Math.max(0, Math.min(maxOffset, current + momentum))));
+  }
+
+  function handleClickCapture(event) {
+    if (!suppressClickRef.current) return;
+    suppressClickRef.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
   function keepFocusedItemVisible(event) {
     const viewport = viewportRef.current;
     const item = event.target.closest(".arrow-carousel-item");
@@ -145,12 +236,21 @@ export default function ArrowCarousel({
           </svg>
         </button>
       ) : null}
-      <div className="arrow-carousel-viewport" ref={viewportRef} onFocusCapture={keepFocusedItemVisible}>
+      <div
+        className={`arrow-carousel-viewport${dragging ? " is-dragging" : ""}`}
+        ref={viewportRef}
+        onFocusCapture={keepFocusedItemVisible}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishPointerDrag}
+        onPointerCancel={finishPointerDrag}
+        onClickCapture={handleClickCapture}
+      >
         {hasEntered ? (
           <div
             className={`arrow-carousel-track ${className}`.trim()}
             ref={trackRef}
-            style={{ transform: `translate3d(-${offset}px, 0, 0)` }}
+            style={{ transform: `translate3d(-${offset}px, 0, 0)`, transition: dragging ? "none" : undefined }}
           >
             {Children.map(children, (child) => (
               <div className={`arrow-carousel-item ${itemClassName}`.trim()}>
