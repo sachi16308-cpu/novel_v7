@@ -120,9 +120,15 @@ def register_genre_routes(
     @app.get("/api/genres/{genre_name:path}/books")
     def list_books_by_genre(genre_name: str, sort: str | None = None):
         from urllib.parse import unquote
+        from .content_quality import is_junk_story
+        from .genre_taxonomy import canonical_genre, genre_variants
         clean = unquote(genre_name or "").strip()
         if not clean:
             raise HTTPException(status_code=400, detail="Genre required")
+        display = canonical_genre(clean) or clean
+        variants = genre_variants(display) or [clean.lower()]
+        marks = ", ".join(["%s"] * len(variants))
+        params = tuple(variants + variants)
         order = "COALESCE(b.rating, 0) DESC, b.id DESC"
         s = (sort or "top").strip().lower()
         if s in ("recent", "new"):
@@ -136,19 +142,20 @@ def register_genre_routes(
                 WHERE {_public_clause()}
                   AND (
                     LOWER(TRIM(COALESCE(NULLIF(b.primary_genre, ''),
-                                        NULLIF(b.genre, ''), ''))) = LOWER(%s)
-                    OR LOWER(TRIM(COALESCE(b.secondary_genre, ''))) = LOWER(%s)
+                                        NULLIF(b.genre, ''), ''))) IN ({marks})
+                    OR LOWER(TRIM(COALESCE(b.secondary_genre, ''))) IN ({marks})
                   )
                 ORDER BY {order}
                 LIMIT 100
                 """,
-                (clean, clean),
+                params,
             ) or []
         except Exception as exc:
             LOGGER.warning("books by genre: %s", exc)
             rows = []
+        rows = [r for r in rows if not is_junk_story(r)]
         return {
-            "genre": clean,
+            "genre": display,
             "items": [_serialize(r) for r in rows],
             "count": len(rows),
         }

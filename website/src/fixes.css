@@ -866,3 +866,95 @@ html, body {
   -webkit-text-fill-color: #232b27 !important;
   opacity: 1 !important;
 }
+
+/* ---------- Search, typography, language labels, ads, legal, 404 ---------- */
+/* Sinhala/Tamil text in header and search inputs must not show tofu boxes. */
+input, textarea, select,
+.header-search input,
+.home-search-form input {
+  font-family: "Inter", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif !important;
+}
+.book-language-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--site-line, #d8e2dc);
+  border-radius: 999px;
+  color: var(--site-muted, #5b6b64);
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.book-author { word-spacing: 0.05em; }
+.ws-footer-bottom > span { white-space: normal; }
+.ws-footer-bottom { word-spacing: 0.04em; }
+
+/* Empty/grey cover fallback: deterministic branded gradient, never blank white. */
+.book-cover-fallback {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  background:
+    radial-gradient(circle at 82% 12%, color-mix(in srgb, var(--site-brand) 38%, transparent), transparent 55%),
+    linear-gradient(145deg, #10483A 0%, #1E7A63 52%, #0C2E23 100%) !important;
+  color: #F4FBF6;
+}
+.book-cover-fallback--inkitt { justify-content: center; align-items: center; }
+.book-cover-fallback strong { color: #FFFFFF !important; font-size: 0.86rem; line-height: 1.2; }
+.book-cover-fallback small { color: rgba(244, 251, 246, 0.78) !important; }
+.book-cover-fallback-letter { color: #FFFFFF; }
+
+/* AdSense: labelled, never overlays content. */
+.ad-slot {
+  display: block;
+  width: 100%;
+  max-width: 970px;
+  min-height: 90px;
+  margin: 18px auto;
+  padding: 10px 12px 12px;
+  overflow: hidden;
+  border: 1px solid var(--site-line, #d8e2dc);
+  border-radius: 14px;
+  background: var(--site-surface, #f6f9f7);
+  text-align: center;
+}
+.ad-slot-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--site-muted, #5b6b64);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.ad-slot .adsbygoogle { min-height: 80px; }
+
+/* Lower-contrast legal hero fixed in both themes. */
+.legal-hero {
+  color: var(--site-ink);
+  background:
+    radial-gradient(ellipse at 92% 4%, color-mix(in srgb, var(--site-brand) 16%, transparent), transparent 52%),
+    linear-gradient(135deg, color-mix(in srgb, var(--site-brand) 8%, var(--site-surface)), var(--site-card) 62%);
+}
+.legal-hero h1 { color: var(--site-ink) !important; }
+.legal-hero > p, .legal-meta-pill { color: var(--site-muted) !important; }
+:root[data-theme="dark"] .legal-hero {
+  background:
+    radial-gradient(ellipse at 92% 4%, rgba(43, 196, 154, 0.16), transparent 52%),
+    linear-gradient(135deg, #10261F 0%, #0C1A16 62%);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+:root[data-theme="dark"] .legal-hero h1 { color: #F2FBF6 !important; }
+:root[data-theme="dark"] .legal-hero > p { color: #C3D8D0 !important; }
+
+/* Search pagination + 404 */
+.search-load-more-wrap { display: flex; justify-content: center; margin: 18px 0 8px; }
+.not-found-page { display: grid; min-height: 52vh; place-items: center; padding: 40px 18px; }
+.not-found-card { max-width: 560px; padding: 34px; text-align: center; }
+.not-found-card h1 { margin: 10px 0; font-family: var(--serif); font-size: clamp(1.8rem, 4vw, 2.6rem); color: var(--site-ink); }
+.not-found-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }

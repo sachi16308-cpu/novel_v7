@@ -3,6 +3,25 @@ import { Link, useNavigate } from "react-router-dom";
 import { resolveAssetUrl } from "../api";
 import ResponsiveCover from "./ResponsiveCover";
 import { isGuestSession } from "../utils/guest";
+import { canonicalGenre } from "../utils/genre";
+
+function slugifyTitle(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
+function languageLabelOf(book) {
+  if (book?.language_label) return String(book.language_label).trim();
+  const raw = String(book?.language || "").trim();
+  const key = raw.toLowerCase().split(/[-_]/)[0];
+  if (["", "en", "eng", "en-us"].includes(key)) return "English";
+  if (["si", "sinhala", "sinhalese"].includes(key)) return "Sinhala";
+  if (["ta", "tamil"].includes(key)) return "Tamil";
+  return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : "";
+}
 
 export default function BookCard({
   book,
@@ -24,13 +43,15 @@ export default function BookCard({
   const showCoverFallback = !cover || failedCover === cover;
   const ratingValue = Number(book.rating);
   const rating = book.rating != null && Number.isFinite(ratingValue) && ratingValue > 0 ? ratingValue.toFixed(1) : null;
-  const tag = book.secondary_genre || book.genre || book.primary_genre || "";
+  const tag = canonicalGenre(book.secondary_genre || book.genre || book.primary_genre || "");
+  const languageLabel = languageLabelOf(book);
   const reads = Number(book.view_count || book.read_count || book.reads || 0);
   const rawStatus = String(book.publication_status || book.status || book.work_status || book.status_text || "");
   const statusLooksLikeTime = /^(just now|\d+\s*(seconds?|secs?|minutes?|mins?|hours?|days?|weeks?|months?|years?)(\s+ago)?)/i.test(rawStatus.trim());
   const completed = book.is_completed === true || Number(book.is_completed) === 1 || /complete|finished/i.test(rawStatus);
   const status = completed ? "Completed" : !statusLooksLikeTime && /draft|hiatus|ongoing/i.test(rawStatus) ? rawStatus : "Ongoing";
-  const to = `/stories/${book.id}`;
+  const slug = slugifyTitle(book.title || "");
+  const to = slug ? `/stories/${book.id}/${slug}` : `/stories/${book.id}`;
   const className = `book-card book-card--${variant}${inkittStyle ? " book-card--inkitt" : ""}`;
   const sizes =
     variant === "grid"
@@ -93,6 +114,9 @@ export default function BookCard({
               >
                 {tag}
               </Link>
+            ) : null}
+            {languageLabel ? (
+              <span className="book-language-chip">{languageLabel}</span>
             ) : null}
             {showStatus ? (
               <span className={`book-status-chip ${completed ? "book-status-chip--completed" : "book-status-chip--ongoing"}`}>

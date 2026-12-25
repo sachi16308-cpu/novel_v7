@@ -16,7 +16,9 @@ export default function ArrowCarousel({
   const carouselRef = useRef(null);
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
-  const [hasEntered, setHasEntered] = useState(!deferUntilVisible);
+  // Render rails immediately. The old intersection delay left lower shelves
+  // blank until the reader scrolled; images still lazy-load normally.
+  const [hasEntered, setHasEntered] = useState(true);
   const [offset, setOffset] = useState(0);
   const [maxOffset, setMaxOffset] = useState(0);
   const itemCount = Children.count(children);

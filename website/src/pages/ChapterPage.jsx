@@ -29,6 +29,7 @@ import {
   isChapterAllowedForGuest,
   isGuestUser,
 } from "../utils/guest";
+import AdSlot from "../components/AdSlot";
 import { getLocalReadingEntries, removeLocalReadingProgress, saveLocalReadingProgress } from "../utils/readingProgress";
 import {
   filterChapterComments,
@@ -1054,7 +1055,7 @@ export default function ChapterPage({ user }) {
           </Link>
           <span className="reader-book-progress" aria-label={`${chapterProgress}% of chapter read, part ${chapterNumber}, paragraph ${readingParagraph + 1}`}>
             <strong>{chapterProgress}%</strong><span>of chapter read</span>
-            <small>Part {chapterNumber} · Paragraph {readingParagraph + 1}</small>
+            <small>Chapter {chapterNumber} · Paragraph {readingParagraph + 1}</small>
           </span>
         </nav>
         <div className={`inkitt-reader-grid${authorId ? " has-author-rail" : ""}`}>
@@ -1210,6 +1211,8 @@ export default function ChapterPage({ user }) {
             )}
           </div>
 
+          <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_ARTICLE} className="reader-ad-slot-mid" layoutKey="chapter-end" />
+
           <div className="reader-nav">
             {prev ? (
               <Link className="btn" to={`/stories/${id}/chapters/${prev.id}`} replace>
@@ -1359,7 +1362,7 @@ export default function ChapterPage({ user }) {
           <details className="reader-chapters-details" open>
             <summary>
               <span><small>STORY CONTENTS</small><strong>Chapters</strong></span>
-              <span className="reader-chapters-current">Part {chapterNumber} <i aria-hidden="true">⌄</i></span>
+              <span className="reader-chapters-current">Chapter {chapterNumber} <i aria-hidden="true">⌄</i></span>
             </summary>
             <ol className="reader-chapter-list">
               {visibleChapterItems.map((item, index) => {
@@ -1483,7 +1486,7 @@ export default function ChapterPage({ user }) {
             <div>
               <span className="comments-panel-kicker">{activePara == null ? "CHAPTER DISCUSSION" : "PARAGRAPH DISCUSSION"}</span>
               <h2 id="comments-panel-title">{activePara == null ? "Chapter comments" : `Paragraph ${activePara + 1} comments`}</h2>
-              <p>{book?.title || "Story"} <span aria-hidden="true">·</span> Part {chapterNumber}</p>
+              <p>{book?.title || "Story"} <span aria-hidden="true">·</span> Chapter {chapterNumber}</p>
             </div>
             <button ref={commentCloseButton} type="button" className="auth-close" aria-label="Close comments" onClick={() => setPanelOpen(false)}>
               ×

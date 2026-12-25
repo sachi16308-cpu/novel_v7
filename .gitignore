@@ -92,3 +92,7 @@ Thumbs.db
 server_log.txt
 *.db
 website/shots/
+
+# Uploaded media and screenshots stay local, not in git
+backend/uploads/
+website/shots/

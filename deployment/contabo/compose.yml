@@ -51,9 +51,11 @@ services:
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-https://wingsaga.com,https://www.wingsaga.com}
       AUTO_RUN_DB_MIGRATIONS: "true"
-      AUTO_RUN_INKITT_SEED: "false"
-      AUTO_RUN_HOME_CATALOG_SEED: "false"
-      AUTO_RUN_RECOMMENDATION_SEED: "false"
+      AUTO_RUN_INKITT_SEED: "true"
+      AUTO_RUN_HOME_CATALOG_SEED: "true"
+      AUTO_RUN_RECOMMENDATION_SEED: "true"
+      AUTO_RUN_DISCOVER_SEED: "true"
+      ENABLE_INKITT_SEED: "1"
       AUTO_DISABLE_REPORT_THRESHOLD: ${AUTO_DISABLE_REPORT_THRESHOLD:-20}
       RECOMMENDATION_CACHE_SECONDS: ${RECOMMENDATION_CACHE_SECONDS:-900}
       GEOLOCATION_PROVIDER: ${GEOLOCATION_PROVIDER:-auto}
@@ -62,7 +64,7 @@ services:
       # Optional internal LightFM service (never published to the host).
       RECOMMENDATION_SERVICE_URL: http://recommendation:8100
       RECOMMENDATION_SERVICE_TOKEN: ${RECOMMENDATION_SERVICE_TOKEN:-}
-      RUN_CONTENT_ENRICHMENT: "false"
+      RUN_CONTENT_ENRICHMENT: "true"
     depends_on:
       db:
         condition: service_healthy

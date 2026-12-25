@@ -34,6 +34,8 @@ from . import recommendation_store as reco_store
 from . import regional_config, visitor as visitor_store
 from . import reco_service
 from .home_sections import HOME_SECTIONS, HERO_LIMIT
+from ..content_quality import is_junk_story
+from ..genre_taxonomy import canonical_genre
 
 LANGUAGE_LABELS = {
     "english": "English", "sinhala": "Sinhala", "tamil": "Tamil", "hindi": "Hindi",
@@ -72,6 +74,9 @@ LANGUAGE_ACTIVITY_WEIGHT_THRESHOLD = 2.5
 LANGUAGE_REPEAT_CAP = 18
 # Fresh accounts stay on English until a non-English language signal arrives.
 NEW_ACCOUNT_ENGLISH_ONLY_DAYS = 7
+# Authors (and their early stories) get a small explicit discovery allocation.
+NEW_WRITER_DAYS = 90
+NEW_WRITER_MAX_VIEWS = 600
 
 # Shared session transactions are identical for every reader and change slowly.
 # Cache them between feed requests so the Apriori-style rule calculation does
@@ -885,6 +890,7 @@ class RecommendationEngine:
                        SELECT MIN(c.created_at) FROM chapters c WHERE c.story_id=b.id
                    ), '') AS created_at,
                    COALESCE(u.country, '') AS author_country,
+                   COALESCE(u.created_at, '') AS author_created_at,
                    COALESCE(l.likes, 0) AS likes_count
             FROM books b
             LEFT JOIN app_users u ON u.id=b.user_id
@@ -953,7 +959,128 @@ class RecommendationEngine:
             + "COALESCE(b.rating, 0) DESC, b.id DESC LIMIT %s",
             tuple([*popular_params, remaining]),
         )
-        return [*recent, *popular][:safe_limit]
+        rows = [*recent, *popular][:safe_limit]
+        # Test/garbage stories must never enter any recommendation rail.
+        return [row for row in rows if not is_junk_story(row)]
+
+    def _engagement_quality(self, book_ids: list[int]) -> dict[int, float]:
+        """Quality score from reading time, completion, return readers and satisfaction.
+
+        Clicks/views alone made trending rows show unknown stories with a few
+        views. This score rewards stories readers finish, return to, and rate
+        well, while still working for stories without event history yet.
+        """
+        ids = sorted({int(book_id) for book_id in book_ids if int(book_id or 0) > 0})
+        if not ids:
+            return {}
+        metrics: dict[int, dict[str, float]] = defaultdict(lambda: {
+            "readers": 0.0, "events": 0.0, "weight": 0.0, "progress": 0.0,
+            "completed": 0.0, "library": 0.0, "reviews": 0.0, "rating": 0.0,
+        })
+        for start in range(0, len(ids), 300):
+            chunk = ids[start:start + 300]
+            marks = ",".join(["%s"] * len(chunk))
+            params = tuple(chunk)
+            try:
+                for row in self._rows(
+                    f"""
+                    SELECT book_id, COUNT(DISTINCT user_id) AS readers,
+                           COUNT(*) AS events, SUM(COALESCE(weight, 0)) AS weight,
+                           AVG(COALESCE(progress_percent, 0)) AS progress
+                    FROM user_reading_events
+                    WHERE book_id IN ({marks}) AND book_id>0
+                    GROUP BY book_id
+                    """,
+                    params,
+                ):
+                    m = metrics[int(_row_get(row, "book_id") or 0)]
+                    readers = _as_float(_row_get(row, "readers"))
+                    events = _as_float(_row_get(row, "events"))
+                    m["readers"] = max(m["readers"], readers)
+                    m["events"] = max(m["events"], events)
+                    m["weight"] = max(m["weight"], _as_float(_row_get(row, "weight")))
+                    m["progress"] = max(m["progress"], _as_float(_row_get(row, "progress")))
+                    m["completed"] = max(m["completed"], _as_float(_row_get(row, "events")) * 0.0)
+            except Exception as exc:
+                self.logger.debug("reading quality query skipped: %s", exc)
+            for table in ("visitor_reading_events",):
+                try:
+                    for row in self._rows(
+                        f"""
+                        SELECT book_id, COUNT(DISTINCT visitor_id) AS readers,
+                               COUNT(*) AS events, SUM(COALESCE(weight, 0)) AS weight,
+                               AVG(COALESCE(progress_percent, 0)) AS progress
+                        FROM {table}
+                        WHERE book_id IN ({marks}) AND book_id>0
+                        GROUP BY book_id
+                        """,
+                        params,
+                    ):
+                        m = metrics[int(_row_get(row, "book_id") or 0)]
+                        m["readers"] = max(m["readers"], _as_float(_row_get(row, "readers")))
+                        m["events"] = max(m["events"], _as_float(_row_get(row, "events")))
+                        m["weight"] = max(m["weight"], _as_float(_row_get(row, "weight")))
+                        m["progress"] = max(m["progress"], _as_float(_row_get(row, "progress")))
+                except Exception:
+                    pass
+            try:
+                for row in self._rows(
+                    f"""
+                    SELECT book_id, COUNT(DISTINCT user_id) AS readers,
+                           SUM(CASE WHEN LOWER(COALESCE(reading_status, '')) IN
+                               ('completed','complete','finished','done') THEN 1 ELSE 0 END) AS completed,
+                           AVG(COALESCE(reading_progress_percent, 0)) AS progress
+                    FROM library_entries
+                    WHERE book_id IN ({marks}) AND book_id>0
+                    GROUP BY book_id
+                    """,
+                    params,
+                ):
+                    m = metrics[int(_row_get(row, "book_id") or 0)]
+                    m["library"] = max(m["library"], _as_float(_row_get(row, "readers")))
+                    m["completed"] = max(
+                        m["completed"], _as_float(_row_get(row, "completed"))
+                    )
+                    m["progress"] = max(m["progress"], _as_float(_row_get(row, "progress")))
+            except Exception:
+                pass
+            try:
+                for row in self._rows(
+                    f"""
+                    SELECT book_id, COUNT(*) AS reviews, AVG(COALESCE(rating, 0)) AS rating
+                    FROM book_reviews
+                    WHERE book_id IN ({marks}) AND book_id>0
+                    GROUP BY book_id
+                    """,
+                    params,
+                ):
+                    m = metrics[int(_row_get(row, "book_id") or 0)]
+                    m["reviews"] = _as_float(_row_get(row, "reviews"))
+                    m["rating"] = _as_float(_row_get(row, "rating"))
+            except Exception:
+                pass
+        quality: dict[int, float] = {}
+        for bid in ids:
+            m = metrics.get(bid)
+            if not m:
+                quality[bid] = 0.0
+                continue
+            readers = max(0.0, m["readers"])
+            events = max(0.0, m["events"])
+            return_readers = max(0.0, events / readers - 1.0) if readers > 0 else 0.0
+            completion_rate = (
+                m["completed"] / max(1.0, m["library"])
+                if m["library"] > 0 else min(1.0, m["progress"] / 100.0)
+            )
+            reading_time = math.log1p(max(0.0, m["weight"])) / 8.0
+            satisfaction = (m["rating"] / 5.0) if m["reviews"] > 0 else 0.5
+            quality[bid] = max(0.0, min(1.5,
+                0.34 * min(1.0, completion_rate)
+                + 0.24 * min(1.0, reading_time)
+                + 0.20 * min(1.0, return_readers / 2.0)
+                + 0.22 * satisfaction
+            ))
+        return quality
 
     def _tags(self, ids: list[int]) -> dict[int, set[str]]:
         out: dict[int, set[str]] = defaultdict(set)
@@ -1728,6 +1855,70 @@ class RecommendationEngine:
                     continue
             recent_book = self._recent_book("user_reading_events", "user_id", uid)
             authors = self._user_author_ids(uid)
+            # Signed-in reading history, saves, likes and reviews are the
+            # strongest genre signals. Without this a reader who finished an
+            # English Sci-Fi story kept getting generic Drama recommendations.
+            def _add_genre_row(row: Any, weight: float) -> None:
+                if weight <= 0:
+                    return
+                for field in ("primary_genre", "secondary_genre", "genre"):
+                    name = str(_row_get(row, field) or "").strip().casefold()
+                    if name:
+                        genres[name] = genres.get(name, 0.0) + weight
+
+            try:
+                for row in self._rows(
+                    """
+                    SELECT COALESCE(b.primary_genre, b.genre, '') AS primary_genre,
+                           COALESCE(b.secondary_genre, '') AS secondary_genre,
+                           SUM(COALESCE(e.weight, 0)) AS weight
+                    FROM user_reading_events e
+                    JOIN books b ON b.id=e.book_id
+                    WHERE e.user_id=%s AND e.book_id>0
+                    GROUP BY b.primary_genre, b.genre, b.secondary_genre
+                    """,
+                    (int(uid),),
+                ):
+                    _add_genre_row(row, _as_float(_row_get(row, "weight")))
+                for table, weight in (("library_entries", 4.0), ("book_likes", 3.0)):
+                    for row in self._rows(
+                        f"""
+                        SELECT COALESCE(b.primary_genre, b.genre, '') AS primary_genre,
+                               COALESCE(b.secondary_genre, '') AS secondary_genre
+                        FROM {table} t
+                        JOIN books b ON b.id=t.book_id
+                        WHERE t.user_id=%s AND t.book_id>0
+                        """,
+                        (int(uid),),
+                    ):
+                        _add_genre_row(row, weight)
+                for row in self._rows(
+                    """
+                    SELECT COALESCE(b.primary_genre, b.genre, '') AS primary_genre,
+                           COALESCE(b.secondary_genre, '') AS secondary_genre,
+                           COUNT(*) AS c
+                    FROM book_reviews r
+                    JOIN books b ON b.id=r.book_id
+                    WHERE r.user_id=%s AND r.book_id>0 AND COALESCE(r.rating, 0)>=4
+                    GROUP BY b.primary_genre, b.genre, b.secondary_genre
+                    """,
+                    (int(uid),),
+                ):
+                    _add_genre_row(row, 3.0 * _as_float(_row_get(row, "c")))
+                history_ids = [
+                    int(_row_get(row, "book_id") or 0)
+                    for row in self._rows(
+                        "SELECT book_id FROM library_entries WHERE user_id=%s "
+                        "UNION SELECT book_id FROM book_likes WHERE user_id=%s "
+                        "UNION SELECT book_id FROM user_reading_events WHERE user_id=%s",
+                        (int(uid), int(uid), int(uid)),
+                    )
+                ]
+                for bid, names in self._tags([bid for bid in history_ids if bid > 0]).items():
+                    for name in names:
+                        tags[name] = tags.get(name, 0.0) + 1.0
+            except Exception as exc:
+                self.logger.debug("reader history genre signals skipped: %s", exc)
 
         # Language signals from the signed-in account itself. Old anonymous
         # browser history must not switch a fresh account out of the
@@ -2207,6 +2398,7 @@ class RecommendationEngine:
         regional = self._regional_engagement(country_code, country_name)
         candidate_ids = [int(_row_get(book, "id") or 0) for book in candidates]
         tags_by_book = self._tags(candidate_ids)
+        quality_scores = self._engagement_quality(candidate_ids)
         # Candidate generation stage: find books close to stories the reader
         # actually opened/saved/liked. This sparse TF-IDF implementation keeps
         # the backend self-contained and works without a model-training job.
@@ -2443,7 +2635,7 @@ class RecommendationEngine:
             "regional": {}, "language": {}, "search": {}, "engagement": {},
             "freshness": {}, "genre": {}, "personalized": {}, "similar": {},
             "similar_readers": {}, "content": content_scores,
-            "session": session_scores,
+            "session": session_scores, "quality": {}, "new_writer": {},
         }
         # Advanced-stage collaborative signal: stories enjoyed by the reader's
         # nearest neighbours (live history overlap plus the trained LightFM
@@ -2474,10 +2666,22 @@ class RecommendationEngine:
             views = _as_float(_row_get(book, "view_count"))
             likes = _as_float(_row_get(book, "likes_count"))
             rating = _as_float(_row_get(book, "rating"))
+            quality = quality_scores.get(bid, 0.0)
+            author_age_days = 9999.0
+            author_created = _row_get(book, "author_created_at")
+            if author_created:
+                author_ts = _timestamp(author_created, bid)
+                if author_ts > 0:
+                    author_age_days = max(0.0, (now.timestamp() - author_ts) / 86400)
+            is_new_writer = bool(
+                author_age_days <= NEW_WRITER_DAYS
+                or (views < NEW_WRITER_MAX_VIEWS and age_days <= 120)
+            )
             engagement = (
-                2.0 * math.log1p(max(0.0, views))
-                + 3.0 * math.log1p(max(0.0, likes))
+                1.2 * math.log1p(max(0.0, views))
+                + 2.5 * math.log1p(max(0.0, likes))
                 + rating
+                + 3.2 * quality
             )
             components["regional"][bid] = regional.get(bid, 0.0)
             components["language"][bid] = max(
@@ -2490,6 +2694,8 @@ class RecommendationEngine:
             # live view/like counts, so shelves still react before the next job.
             popularity = (popularity_scores or {}).get(bid, 0.0)
             components["engagement"][bid] = engagement + 20.0 * max(0.0, popularity)
+            components["quality"][bid] = quality
+            components["new_writer"][bid] = 1.0 if is_new_writer else 0.0
             components["freshness"][bid] = freshness + (
                 boost if boost_days and age_days <= boost_days else 0.0
             )
@@ -2539,6 +2745,8 @@ class RecommendationEngine:
                 "views": views,
                 "likes": likes,
                 "rating": rating,
+                "quality": quality,
+                "new_writer": is_new_writer,
             }
 
         normalized = {name: _normalize(values) for name, values in components.items()}
@@ -2590,6 +2798,12 @@ class RecommendationEngine:
         ranked: list[dict[str, Any]] = []
         for bid, info in meta.items():
             score = fused.get(bid, 0.0)
+            # The reader's learned genres/likes must clearly lead the top of
+            # the feed, not only add a tiny fraction to the fused score.
+            if genre_prefs:
+                score += 0.30 * normalized["genre"].get(bid, 0.0)
+            if info.get("new_writer"):
+                score += 0.055
             source_scores = dict(provenance.get(bid, {}))
             if info.get("tag_affinity", 0.0) > 0:
                 source_scores["hashtags"] = max(
@@ -2634,6 +2848,8 @@ class RecommendationEngine:
                 "genres": info["genres"],
                 "tags": info["tags"],
                 "age_days": info["age_days"],
+                "quality": info.get("quality", 0.0),
+                "new_writer": bool(info.get("new_writer")),
                 "sources": sources,
                 "source_scores": {
                     name: round(value, 4) for name, value in source_scores.items()
@@ -2644,6 +2860,10 @@ class RecommendationEngine:
         return ranked
 
     def _card(self, book: Any) -> dict[str, Any]:
+        raw_primary = _row_get(book, "primary_genre") or _row_get(book, "genre") or ""
+        raw_secondary = _row_get(book, "secondary_genre") or ""
+        language = str(_row_get(book, "language") or "").strip()
+        normalized_language = regional_config.normalize_language(language)
         return {
             "id": _row_get(book, "id"),
             "user_id": _row_get(book, "user_id"),
@@ -2656,15 +2876,16 @@ class RecommendationEngine:
             "section_name": _row_get(book, "section_name") or "featured",
             "status_text": _row_get(book, "status_text") or "",
             "rating": _as_float(_row_get(book, "rating")),
-            "genre": _row_get(book, "genre") or "",
-            "primary_genre": _row_get(book, "primary_genre") or _row_get(book, "genre") or "",
-            "secondary_genre": _row_get(book, "secondary_genre") or "",
+            "genre": canonical_genre(raw_primary) or raw_primary,
+            "primary_genre": canonical_genre(raw_primary) or raw_primary,
+            "secondary_genre": canonical_genre(raw_secondary) or raw_secondary,
             "is_completed": bool(int(_row_get(book, "is_completed") or 0)),
             "cta_label": "Read",
             "likes_count": int(_as_float(_row_get(book, "likes_count"))),
             "view_count": int(_as_float(_row_get(book, "view_count"))),
             "audience": _row_get(book, "audience") or "All Ages",
-            "language": _row_get(book, "language") or "",
+            "language": normalized_language or language,
+            "language_label": language_label(normalized_language) if normalized_language else "",
             "author_country": _row_get(book, "author_country") or "",
         }
 
@@ -2985,11 +3206,41 @@ class RecommendationEngine:
             limit=1200,
             english_only=english_only_new_user,
         )
+        fallback_distribution: list[tuple[str, float]] = []
         if english_only_new_user:
             candidates = [
                 book for book in candidates
                 if _verified_story_language(_row_get(book, "language")) == "english"
             ]
+            if not candidates:
+                # No English stories are public yet. Show the stories that do
+                # exist instead of returning an empty homepage.
+                english_only_new_user = False
+                self._cold_start_english_only = False
+                candidates = self._candidates(
+                    uid,
+                    excluded,
+                    limit=1200,
+                    english_only=False,
+                )
+                lang_counts: dict[str, int] = {}
+                for book in candidates:
+                    lang = _verified_story_language(_row_get(book, "language")) or "other"
+                    if lang in {"", "other"}:
+                        continue
+                    lang_counts[lang] = lang_counts.get(lang, 0) + 1
+                total_lang = sum(lang_counts.values()) or 1
+                top_langs = sorted(
+                    lang_counts.items(), key=lambda item: item[1], reverse=True
+                )[:3]
+                fallback_distribution = [
+                    (lang, round(count / total_lang, 4))
+                    for lang, count in top_langs
+                ]
+                home_language_mix = {
+                    lang: round(count / total_lang, 4)
+                    for lang, count in top_langs
+                }
         candidates, exposure_fallback_level = self._exclude_recent_exposures(
             candidates,
             exposure_history or [],
@@ -3131,11 +3382,14 @@ class RecommendationEngine:
         distribution = (
             [("english", 1.0)]
             if english_only_new_user
-            else regional_config.language_distribution(
-                self.config,
-                country_code,
-                ranking_language,
-                cold_start=self._cold_start_english_only,
+            else (
+                fallback_distribution
+                or regional_config.language_distribution(
+                    self.config,
+                    country_code,
+                    ranking_language,
+                    cold_start=self._cold_start_english_only,
+                )
             )
         )
         language_requests: list[tuple[str, float]] = []
@@ -4128,6 +4382,37 @@ class RecommendationEngine:
             limit=1500,
             english_only=english_only_new_user,
         )
+        if english_only_new_user:
+            candidates = [
+                book for book in candidates
+                if _verified_story_language(_row_get(book, "language")) == "english"
+            ]
+            if not candidates:
+                # No English stories are public yet. Show the stories that do
+                # exist instead of returning an empty homepage.
+                english_only_new_user = False
+                self._cold_start_english_only = False
+                candidates = self._candidates(
+                    uid,
+                    excluded,
+                    limit=1500,
+                    english_only=False,
+                )
+                lang_counts: dict[str, int] = {}
+                for book in candidates:
+                    lang = _verified_story_language(_row_get(book, "language")) or "other"
+                    if lang in {"", "other"}:
+                        continue
+                    lang_counts[lang] = lang_counts.get(lang, 0) + 1
+                total_lang = sum(lang_counts.values()) or 1
+                top_langs = sorted(
+                    lang_counts.items(), key=lambda item: item[1], reverse=True
+                )[:3]
+                home_language_mix = {
+                    lang: round(count / total_lang, 4)
+                    for lang, count in top_langs
+                }
+                self._language_mix_share = 1.0
         requested_home_count = sum(
             max(0, int(section.get("limit") or 15))
             for section in HOME_SECTIONS
@@ -4137,11 +4422,6 @@ class RecommendationEngine:
             if english_only_new_user
             else _english_quota(requested_home_count)
         )
-        if english_only_new_user:
-            candidates = [
-                book for book in candidates
-                if _verified_story_language(_row_get(book, "language")) == "english"
-            ]
         candidates, exposure_fallback_level = self._exclude_recent_exposures(
             candidates,
             exposure_history or [],
@@ -4482,7 +4762,7 @@ class RecommendationEngine:
             ranked,
             active_languages,
             len(hero),
-            language_mix={"english": 1.0},
+            language_mix=home_language_mix,
         )
         for item in hero:
             story_id = int(item.get("id") or 0)
@@ -4701,6 +4981,96 @@ class RecommendationEngine:
                         "four_pack": bool(definition.get("four_pack")),
                         "books": books,
                     })
+        # Explicit new-writer exposure: give new authors a small share of the
+        # headline discovery rails while preserving the English quota.
+        new_writer_ids = {
+            int(entry.get("id") or 0)
+            for entry in ranked
+            if entry.get("new_writer") and int(entry.get("id") or 0) > 0
+        }
+        if new_writer_ids:
+            for target_key in ("recommended_for_you", "new_releases", "trending_now"):
+                target_section = next(
+                    (row for row in sections if row.get("key") == target_key), None
+                )
+                if not target_section:
+                    continue
+                target_books = list(target_section.get("books") or [])
+                target_slots = max(1, int(round(len(target_books) * 0.15)))
+                current_new = sum(
+                    1 for item in target_books
+                    if int(item.get("id") or 0) in new_writer_ids
+                )
+                if current_new >= target_slots:
+                    continue
+                fresh_new = [
+                    entry for entry in ranked
+                    if int(entry.get("id") or 0) in new_writer_ids
+                    and int(entry.get("id") or 0) not in used_ids
+                ]
+                for entry in fresh_new:
+                    if current_new >= target_slots:
+                        break
+                    card = _entry_card(entry)
+                    if card is None:
+                        continue
+                    replaced = False
+                    for index in range(len(target_books) - 1, -1, -1):
+                        existing_book = target_books[index]
+                        if int(existing_book.get("id") or 0) in new_writer_ids:
+                            continue
+                        trial = target_books[:index] + target_books[index + 1:] + [card]
+                        if not _quota_ok(trial):
+                            continue
+                        target_books = trial
+                        used_ids.add(int(card.get("id") or 0))
+                        current_new += 1
+                        replaced = True
+                        break
+                    if not replaced:
+                        break
+                target_section["books"] = target_books
+        # Small-catalogue fallback: keep every home shelf visible even when a
+        # cross-shelf dedupe pass would otherwise leave too few stories.
+        if len(ranked) < requested_home_count:
+            section_by_key = {
+                str(section.get("key") or ""): section for section in sections
+            }
+            fallback_cards: list[dict[str, Any]] = []
+            for entry in ranked:
+                card = _entry_card(entry)
+                if card is not None:
+                    fallback_cards.append(card)
+            if fallback_cards:
+                for definition in HOME_SECTIONS:
+                    key = str(definition.get("key") or "")
+                    limit = int(definition.get("limit") or 15)
+                    target = min(limit, len(fallback_cards))
+                    section = section_by_key.get(key)
+                    books = list(section.get("books") or []) if section else []
+                    have_ids = {int(item.get("id") or 0) for item in books}
+                    for card in fallback_cards:
+                        if len(books) >= target:
+                            break
+                        story_id = int(card.get("id") or 0)
+                        if story_id <= 0 or story_id in have_ids:
+                            continue
+                        books.append(dict(card))
+                        have_ids.add(story_id)
+                    if not books:
+                        continue
+                    if section is not None:
+                        section["books"] = books
+                    else:
+                        new_section = {
+                            "key": definition["key"],
+                            "title": definition["title"],
+                            "subtitle": definition.get("subtitle") or "",
+                            "four_pack": bool(definition.get("four_pack")),
+                            "books": books,
+                        }
+                        sections.append(new_section)
+                        section_by_key[key] = new_section
         sections = [section for section in sections if section.get("books")]
         section_order = {
             str(row.get("key") or ""): index
@@ -4849,6 +5219,23 @@ class RecommendationEngine:
                 None,
             )
 
+        if mode == "trending":
+            # Trending means readers finish it, return to it and rate it well.
+            # Raw views are only one small input so unknown 0-view stories do
+            # not appear in the trending rows.
+            return (
+                sorted(
+                    ranked,
+                    key=lambda entry: float(entry.get("score", 0.0)) * 0.28
+                    + parts(entry).get("quality", 0.0) * 0.36
+                    + parts(entry).get("engagement", 0.0) * 0.22
+                    + parts(entry).get("freshness", 0.0) * 0.09
+                    + parts(entry).get("regional", 0.0) * 0.05,
+                    reverse=True,
+                ),
+                None,
+            )
+
         if mode == "engagement":
             score_weight = 0.65 if for_home_feed else 0.20
             engagement_weight = 0.25 if for_home_feed else 0.55
@@ -4857,6 +5244,7 @@ class RecommendationEngine:
                 sorted(
                     ranked,
                     key=lambda entry: float(entry.get("score", 0.0)) * score_weight
+                    + parts(entry).get("quality", 0.0) * 0.12
                     + parts(entry).get("engagement", 0.0) * engagement_weight
                     + parts(entry).get("regional", 0.0) * regional_weight,
                     reverse=True,

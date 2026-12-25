@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getGenreBooks, getPublicGenreCovers, resolveAssetUrl } from "../api";
 import { usePageMeta } from "../components/PageMeta";
+import AdSlot from "../components/AdSlot";
 import "./GenrePage.css";
 
 const PAGE_SIZE = 18;
@@ -539,6 +540,7 @@ export default function GenrePage() {
             <p className="genre-hub-status" role="status">
               {storyCountLabel}
             </p>
+            <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_GENRE} layoutKey="genre-top" />
 
             {error ? (
               <div className="genre-state genre-state--error" role="alert">

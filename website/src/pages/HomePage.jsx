@@ -15,6 +15,7 @@ import { readTrackedBookIds } from "../utils/trackedBooks";
 import { isGuestUser } from "../utils/guest";
 import { getReadingProgressPercent } from "../utils/readingProgress";
 import { getVisibleTitleSearchResults } from "../utils/searchResults";
+import AdSlot from "../components/AdSlot";
 
 const GENRE_SHELVES = [
   "Contemporary Romance",
@@ -1036,15 +1037,28 @@ function StoryDiscoveryHome({
   );
 }
 
+function readHomeCache(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function HomePage({ user }) {
   const guest = isGuestUser(user);
-  const [data, setData] = useState(null);
+  const initialCacheKey = `wingsaga_home_cache:${guest ? "guest" : "user"}:${user?.user_id || user?.id || user?.email || "anonymous"}`;
+  const initialCache = readHomeCache(initialCacheKey);
+  const [data, setData] = useState(initialCache?.data || null);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialCache?.homeFeed && !initialCache?.data);
   const [feedError, setFeedError] = useState("");
-  const [recommendationSections, setRecommendationSections] = useState([]);
+  const [recommendationSections, setRecommendationSections] = useState(Array.isArray(initialCache?.recommendationSections) ? initialCache.recommendationSections : []);
   // Server-side recommendation feed: full rows (15 / 30) with no story twice.
-  const [homeFeed, setHomeFeed] = useState(null);
+  const [homeFeed, setHomeFeed] = useState(initialCache?.homeFeed || null);
   const [englishOnlyNewUser, setEnglishOnlyNewUser] = useState(false);
   const sectionImpressionsRef = useRef(new Set());
   const [continueReading, setContinueReading] = useState([]);
@@ -1075,6 +1089,9 @@ export default function HomePage({ user }) {
   const [searchResults, setSearchResults] = useState(null);
   const [searchResultsQuery, setSearchResultsQuery] = useState("");
   const [searchError, setSearchError] = useState("");
+  const [searchTotal, setSearchTotal] = useState(0);
+  const [searchHasMore, setSearchHasMore] = useState(false);
+  const [searchLoadingMore, setSearchLoadingMore] = useState(false);
   const [tagResults, setTagResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const recordedSearchRef = useRef("");
@@ -1147,6 +1164,7 @@ export default function HomePage({ user }) {
         : recommendationRes?.reason || "",
     };
     setData(nextData);
+    return nextData;
   }
 
   function refreshHome() {
@@ -1214,11 +1232,31 @@ export default function HomePage({ user }) {
     }
   }
 
+  async function loadMoreSearchResults() {
+    if (!query || searchScope !== "title" || searchLoadingMore || !searchHasMore) return;
+    const offset = Array.isArray(searchResults) ? searchResults.length : 0;
+    setSearchLoadingMore(true);
+    try {
+      const response = await searchStories(query, genreFilter, { limit: 20, offset });
+      const items = response?.items || [];
+      setSearchResults((current) => [...(Array.isArray(current) ? current : []), ...items]);
+      setSearchTotal(Number(response?.total ?? (offset + items.length)));
+      setSearchHasMore(Boolean(response?.has_more));
+    } catch {
+      setSearchError("Could not load more results. Please try again.");
+    } finally {
+      setSearchLoadingMore(false);
+    }
+  }
+
   useEffect(() => {
     if (!query) {
       setSearchResults(null);
       setSearchResultsQuery("");
       setSearchError("");
+      setSearchTotal(0);
+      setSearchHasMore(false);
+      setSearchLoadingMore(false);
       recordedSearchLanguageRef.current = "";
       setTagResults([]);
       setSearchLoading(false);
@@ -1232,12 +1270,14 @@ export default function HomePage({ user }) {
       ? searchUsers(query)
       : searchScope === "tag"
         ? getTags(query)
-      : searchStories(query, genreFilter);
+      : searchStories(query, genreFilter, { limit: 20, offset: 0 });
     searchRequest.then((response) => {
       const items = response?.items || response?.books || response || [];
       if (active) {
         setSearchResults(Array.isArray(items) ? items : []);
         setSearchResultsQuery(query);
+        setSearchTotal(Number(response?.total ?? (Array.isArray(items) ? items.length : 0)));
+        setSearchHasMore(Boolean(response?.has_more));
         if (searchScope === "tag") setTagResults(Array.isArray(items) ? items : []);
       }
     }).catch((error) => {
@@ -1397,7 +1437,7 @@ export default function HomePage({ user }) {
           }
           : await getRecommendationSections().catch(() => ({ sections: [] }));
         if (!cancelled) {
-          applyHomeBootstrap(boot, recommendationRes, trackedSeeds, trackedIds, recoSectionsRes);
+          const appliedData = applyHomeBootstrap(boot, recommendationRes, trackedSeeds, trackedIds, recoSectionsRes);
           setContests(contestRes?.items || []);
           const genreItems = genreRes?.items || genreRes || [];
           setGenres([...new Set((Array.isArray(genreItems) ? genreItems : [])
@@ -1418,6 +1458,19 @@ export default function HomePage({ user }) {
           setRecommendationSections(loadedSections);
           setHomeFeed(hasFeedSections ? feedRes : null);
           setEnglishOnlyNewUser((feedRes || recoSectionsRes)?.english_only_new_user === true);
+          try {
+            localStorage.setItem(
+              `wingsaga_home_cache:${personalizationKey}`,
+              JSON.stringify({
+                data: appliedData,
+                homeFeed: hasFeedSections ? feedRes : null,
+                recommendationSections: loadedSections,
+                savedAt: Date.now(),
+              }),
+            );
+          } catch {
+            // Storage may be full or disabled; the page still works.
+          }
         }
       } catch (e) {
         if (!cancelled) setError(String(e.message || e));
@@ -1680,9 +1733,11 @@ export default function HomePage({ user }) {
     [displayRecommendationSections],
   );
   const featuredBooks = displayRecommendationSections.find((section) => section.key === "featured")?.books || [];
-  const displayHeroBooks = (Array.isArray(homeFeed?.hero) ? homeFeed.hero : [])
-    .filter(isEnglishStory)
-    .slice(0, 5);
+  const feedHeroBooks = Array.isArray(homeFeed?.hero) ? homeFeed.hero : [];
+  const englishHeroBooks = feedHeroBooks.filter(isEnglishStory);
+  // Use English hero stories first, then fall back to any public language so
+  // the hero is not empty when only non-English stories exist.
+  const displayHeroBooks = (englishHeroBooks.length ? englishHeroBooks : feedHeroBooks).slice(0, 5);
   const recommendedFeedRow = (Array.isArray(homeFeed?.sections) ? homeFeed.sections : [])
     .find((row) => row?.key === "recommended_for_you");
   const additionalRecommendationRows = useMemo(
@@ -1945,7 +2000,7 @@ export default function HomePage({ user }) {
               }}>{label}</button>
             ))}
           </div>
-          <p className="meta">{searchLoading ? 'Searching…' : searchError ? 'Search unavailable' : searchScope === 'profile' ? `${authorResults.length} people found` : searchScope === 'tag' ? `${tagResults.length} tags found` : `${trending.length} stories found`}</p>
+          <p className="meta">{searchLoading ? 'Searching…' : searchError ? 'Search unavailable' : searchScope === 'profile' ? `${authorResults.length} people found` : searchScope === 'tag' ? `${tagResults.length} tags found` : `${searchTotal || trending.length} stories found`}</p>
           <Link className="btn btn-ghost btn-sm" to="/">Clear search</Link>
         </div>
       ) : null}
@@ -1964,8 +2019,11 @@ export default function HomePage({ user }) {
           {searchError ? <div className="card-panel search-empty"><h2>Search unavailable</h2><p className="meta">{searchError}</p></div> : tagResults.length ? <div className="author-search-grid">{tagResults.map((tag) => { const name = typeof tag === 'string' ? tag : tag?.name; return name ? <Link className="author-search-card" key={name} to={`/tags/${encodeURIComponent(name)}`}><span className="author-search-avatar">#</span><span className="author-search-copy"><strong>#{name.replace(/^#/, '')}</strong><small>{Number(tag.book_count || 0)} {Number(tag.book_count || 0) === 1 ? "story" : "stories"}</small></span></Link> : null; })}</div> : <div className="card-panel search-empty"><h2>No tags found</h2><p className="meta">Try a different tag.</p></div>}
         </section>
       ) : null}
+      {!isFiltered && !qParam ? <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_HOME} layoutKey="home-mid" /> : null}
+      {qParam && searchScope === 'title' ? <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_SEARCH} layoutKey="search-results" /> : null}
       {(!qParam || searchScope === 'title') ? <TrendingGrid title={qParam ? `Results for “${searchParams.get('q') || ''}”` : genreFilter ? `${genreFilter} stories` : statusFilter === 'complete' ? 'Completed stories' : sortFilter === 'newest' ? 'Recently updated stories' : isFiltered ? 'Trending Now' : 'Top 10 Trending Stories'} subtitle={!qParam ? 'The most popular stories this week' : ''} books={isFiltered ? trending : trending.slice(0, 10)} seeAllTo={null} carousel={!qParam} ranked={!isFiltered} onRefresh={!isFiltered ? refreshHome : undefined} refreshing={refreshing} deferUntilVisible={!isFiltered && !qParam} /> : null}
       {qParam && searchScope === 'title' && searchError ? <div className="home-search-results card-panel search-empty"><h2>Search unavailable</h2><p className="meta">{searchError}</p></div> : null}
+      {qParam && searchScope === 'title' && searchHasMore ? <div className="search-load-more-wrap"><button type="button" className="btn btn-ghost" onClick={loadMoreSearchResults} disabled={searchLoadingMore}>{searchLoadingMore ? "Loading more…" : `Load more stories (${Math.max(0, searchTotal - (searchResults?.length || 0))} left)`}</button></div> : null}
       {qParam && searchScope === 'title' && !searchLoading && !searchError && trending.length === 0 ? <div className="home-search-results card-panel search-empty"><h2>No stories found</h2><p className="meta">Try another title, author, or genre.</p></div> : null}
 
       {!guest && !isFiltered && !qParam ? <TrendingGrid title="Recommended For You" subtitle={data?.recommendation_reason || "Based on your reading history"} books={allocatedHomeSections.recommended} seeAllTo={null} carousel deferUntilVisible /> : null}

@@ -30,6 +30,8 @@ except ModuleNotFoundError:
     mysql_connector = None
 from pydantic import BaseModel, Field
 
+from .content_quality import is_junk_story
+from .genre_taxonomy import canonical_genre, genre_variants
 from .database import (
     get_connection,
     USE_SQLITE,
@@ -4219,16 +4221,22 @@ def similar_stories(
 @app.get("/api/search")
 def search_stories(
     query: str = Query(default=""),
+    q: str = Query(default=""),
     genre: str = Query(default=""),
     min_rating: float = Query(default=0.0),
-    limit: int = Query(default=20, ge=1, le=100),
+    limit: int = Query(default=20, ge=1, le=60),
+    offset: int = Query(default=0, ge=0),
 ):
-    """Search public stories, preferring the query language when available."""
-    q_raw = (query or "").strip()
+    """Search public stories with pagination, relevance and language labels."""
+    q_raw = (query or q or "").strip()
+    q_low = q_raw.lower()
     g = (genre or "").strip()
-    language = "si" if any("\u0D80" <= char <= "\u0DFF" for char in q_raw) else "en"
+    language = "si" if any("\u0D80" <= char <= "\u0DFF" for char in q_raw) else (
+        "ta" if any("\u0B80" <= char <= "\u0BFF" for char in q_raw) else "en"
+    )
     language_sql = """CASE
         WHEN LOWER(TRIM(COALESCE(language, ''))) IN ('si', 'sinhala', 'sinhalese') THEN 'si'
+        WHEN LOWER(TRIM(COALESCE(language, ''))) IN ('ta', 'tamil') THEN 'ta'
         WHEN LOWER(TRIM(COALESCE(language, ''))) IN ('', 'en', 'english', 'en-us') THEN 'en'
         ELSE LOWER(TRIM(language))
     END"""
@@ -4244,9 +4252,19 @@ def search_stories(
               IN ('published', 'submitted', 'ongoing', 'completed')
     )"""
     publicly_available = f"({public_status} OR ({has_published_chapter} AND LOWER(TRIM(COALESCE(status_text, ''))) NOT IN ('private', 'unlisted', 'hidden')))"
+    language_labels = {
+        "english": "English", "en": "English", "sinhala": "Sinhala", "si": "Sinhala",
+        "tamil": "Tamil", "ta": "Tamil", "hindi": "Hindi", "bengali": "Bengali",
+        "urdu": "Urdu", "spanish": "Spanish", "sindhi": "Sindhi", "nepali": "Nepali",
+    }
 
     def _card(r: dict) -> dict:
-        primary_genre = r.get("primary_genre") or r.get("genre") or ""
+        raw_genre = r.get("primary_genre") or r.get("genre") or ""
+        primary_genre = canonical_genre(raw_genre) or raw_genre
+        lang_raw = str(r.get("language") or "en").strip()
+        lang_key = lang_raw.lower()
+        if lang_key in {"", "en-us", "eng"}:
+            lang_key = "en"
         return {
             "id": r.get("id"),
             "title": r.get("title") or "",
@@ -4258,13 +4276,14 @@ def search_stories(
             "rating": float(r.get("rating") or 0),
             "genre": primary_genre,
             "primary_genre": primary_genre,
-            "secondary_genre": r.get("secondary_genre") or "",
+            "secondary_genre": canonical_genre(r.get("secondary_genre") or "") or r.get("secondary_genre") or "",
             "is_completed": bool(int(r.get("is_completed") or 0)),
             "section_name": r.get("section_name") or "featured",
             "cta_label": r.get("cta_label") or "Read",
             "author_user_id": r.get("user_id"),
             "user_id": r.get("user_id"),
-            "language": r.get("language") or "en",
+            "language": lang_key,
+            "language_label": language_labels.get(lang_key, lang_raw.title()),
             "view_count": int(r.get("view_count") or 0),
             "views": int(r.get("view_count") or 0),
         }
@@ -4276,7 +4295,7 @@ def search_stories(
             conditions.append(f"{language_sql}=%s")
             params.append(language)
         if q_raw:
-            like = f"%{q_raw.lower()}%"
+            like = f"%{q_low}%"
             language_synonyms = {
                 "sinhala": ["sinhala", "sinhalese", "si"],
                 "si": ["sinhala", "sinhalese", "si"],
@@ -4284,7 +4303,7 @@ def search_stories(
                 "ta": ["tamil", "ta"],
                 "english": ["english", "en", "en-us", "eng"],
                 "en": ["english", "en", "en-us", "eng"],
-            }.get(q_raw.lower())
+            }.get(q_low)
             language_clause = "OR LOWER(COALESCE(language, '')) LIKE %s"
             extra_params: list[Any] = [like]
             if language_synonyms:
@@ -4314,23 +4333,28 @@ def search_stories(
                 OR LOWER(COALESCE(secondary_genre, '')) LIKE %s
             )""")
             params.extend([genre_like] * 3)
-        order_by = "COALESCE(rating, 0) DESC, id DESC"
+        order_by = "COALESCE(rating, 0) DESC, COALESCE(view_count, 0) DESC, id DESC"
         if q_raw:
-            # A short title query can match an unrelated English story's
-            # description while the requested book is tagged as Sinhala (or
-            # vice versa). Search across language labels, and rank title hits
-            # before language preference so those unrelated matches cannot
-            # hide the book the reader actually typed.
+            # Relevance first (exact title, title prefix, exact genre, genre,
+            # title, author, tag/description), then language preference.
             order_by = """CASE
-                    WHEN LOWER(COALESCE(title, ''))=%s THEN 0
+                    WHEN LOWER(TRIM(COALESCE(title, '')))=%s THEN 0
                     WHEN LOWER(COALESCE(title, '')) LIKE %s THEN 1
-                    ELSE 2
+                    WHEN LOWER(TRIM(COALESCE(NULLIF(primary_genre, ''), NULLIF(genre, ''), '')))=%s THEN 2
+                    WHEN LOWER(COALESCE(primary_genre, genre, '')) LIKE %s THEN 3
+                    WHEN LOWER(COALESCE(title, '')) LIKE %s THEN 4
+                    WHEN LOWER(COALESCE(author, '')) LIKE %s THEN 5
+                    ELSE 6
                 END,
                 CASE WHEN """ + language_sql + """=%s THEN 0 ELSE 1 END,
-                COALESCE(rating, 0) DESC, id DESC"""
-            params.extend([q_raw.lower(), f"%{q_raw.lower()}%", language])
-        params.append(limit)
-        return fetch_all(
+                COALESCE(rating, 0) DESC, COALESCE(view_count, 0) DESC, id DESC"""
+            params.extend([
+                q_low, f"{q_low}%", q_low, f"%{q_low}%",
+                f"%{q_low}%", f"%{q_low}%", language,
+            ])
+        # Fetch a broad page so junk rows can be removed before pagination.
+        params.append(600)
+        rows = fetch_all(
             f"""
             SELECT id, user_id, title, author, description, cover_path, accent_hex,
                    status_text, rating, genre, COALESCE(language, '') AS language,
@@ -4346,13 +4370,19 @@ def search_stories(
             """,
             tuple(params),
         ) or []
+        return [row for row in rows if not is_junk_story(row)]
 
-    # Empty searches use the default English catalog. A search is allowed to
-    # match any language label because book metadata can be stale (for example,
-    # an English title marked Sinhala); title relevance is ranked first above.
     rows = _find_books(filter_language=not bool(q_raw))
-    return {"items": [_card(r) for r in rows]}
-
+    total = len(rows)
+    page = rows[offset:offset + limit]
+    return {
+        "items": [_card(r) for r in page],
+        "total": total,
+        "offset": offset,
+        "limit": limit,
+        "has_more": offset + len(page) < total,
+        "next_offset": offset + len(page) if offset + len(page) < total else None,
+    }
 
 
 @app.get("/api/me/activity")
@@ -12171,6 +12201,10 @@ def list_books_by_genre(genre_name: str, sort: str | None = None):
     clean = unquote(genre_name or "").strip()
     if not clean:
         raise HTTPException(status_code=400, detail="Genre required")
+    display = canonical_genre(clean) or clean
+    variants = genre_variants(display) or [clean.lower()]
+    marks = ", ".join(["%s"] * len(variants))
+    params = tuple(variants + variants)
     order = "COALESCE(b.rating, 0) DESC, b.id DESC"
     if (sort or "top").strip().lower() in ("recent", "new"):
         order = "b.id DESC"
@@ -12185,19 +12219,19 @@ def list_books_by_genre(genre_name: str, sort: str | None = None):
                    'publish', 'live', 'public', 'submitted')
               AND (
                 LOWER(TRIM(COALESCE(NULLIF(b.primary_genre, ''),
-                                    NULLIF(b.genre, ''), ''))) = LOWER(%s)
-                OR LOWER(TRIM(COALESCE(b.secondary_genre, ''))) = LOWER(%s)
+                                    NULLIF(b.genre, ''), ''))) IN ({marks})
+                OR LOWER(TRIM(COALESCE(b.secondary_genre, ''))) IN ({marks})
               )
             ORDER BY {order}
             LIMIT 100
             """,
-            (clean, clean),
+            params,
         ) or []
     except Exception as exc:
         LOGGER.exception("books by genre failed for %s: %s", clean, exc)
         raise HTTPException(status_code=500, detail="Could not load genre stories") from exc
-    items = [_serialize_book(row) for row in rows]
-    return {"genre": clean, "items": items, "count": len(items)}
+    items = [_serialize_book(row) for row in rows if not is_junk_story(row)]
+    return {"genre": display, "items": items, "count": len(items)}
 
 try:
     from .admin_tags import register_admin_tag_routes
@@ -12296,3 +12330,10 @@ except Exception as _reco_exc:
         _register_reco(_reco_sys.modules[__name__])
     except Exception as _reco_exc2:
         LOGGER.warning("recommendation routes not registered: %s / %s", _reco_exc, _reco_exc2)
+
+try:
+    from .seo_routes import register_seo_routes
+    register_seo_routes(app, fetch_all=fetch_all)
+    LOGGER.info("SEO routes registered")
+except Exception as _seo_exc:
+    LOGGER.warning("SEO routes not registered: %s", _seo_exc)

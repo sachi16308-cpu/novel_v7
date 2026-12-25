@@ -21,9 +21,9 @@ from __future__ import annotations
 
 HOME_SECTIONS: list[dict] = [
     {"key": "recommended_for_you", "title": "Recommended For You", "subtitle": "Picked for your taste", "mode": "personalized", "limit": 30, "four_pack": True},
-    {"key": "trending_now", "title": "Trending Now", "subtitle": "What readers can't put down", "mode": "engagement", "limit": 15, "four_pack": False},
+    {"key": "trending_now", "title": "Trending Now", "subtitle": "What readers can't put down", "mode": "trending", "limit": 15, "four_pack": False},
     {"key": "featured", "title": "Featured", "subtitle": "Editor spotlight", "mode": "editorial", "limit": 15, "four_pack": False},
-    {"key": "hot_right_now", "title": "Hot Right Now", "subtitle": "Rising fast", "mode": "engagement", "limit": 15, "four_pack": False},
+    {"key": "hot_right_now", "title": "Hot Right Now", "subtitle": "Rising fast", "mode": "trending", "limit": 15, "four_pack": False},
     {"key": "new_releases", "title": "New Releases", "subtitle": "Fresh chapters this week", "mode": "fresh", "limit": 30, "four_pack": True},
     {"key": "recently_updated", "title": "Recently Updated", "subtitle": "New chapters just landed", "mode": "fresh", "limit": 15, "four_pack": False},
     {"key": "recently_completed", "title": "Recently Completed", "subtitle": "Binge the whole story", "mode": "completed", "limit": 15, "four_pack": False},
@@ -40,7 +40,7 @@ HOME_SECTIONS: list[dict] = [
     {"key": "werewolves_shifters", "title": "Werewolves & Shifters", "subtitle": "Fated mates, feral hearts", "mode": "genre", "genres": ["werewolves & shifters", "alpha"], "limit": 15, "four_pack": False},
     {"key": "top_picks_for_you", "title": "Top Picks For You", "subtitle": "Stories rising to the top of your recommendations", "mode": "personalized", "limit": 15, "four_pack": False},
     {"key": "stories_from_genres_you_like", "title": "Stories from genres you like", "subtitle": "More of the genres your reading points to", "mode": "personalized", "limit": 15, "four_pack": False},
-    {"key": "the_results_are_in", "title": "The results are in!", "subtitle": "Popular with readers like you", "mode": "engagement", "limit": 15, "four_pack": False},
+    {"key": "the_results_are_in", "title": "The results are in!", "subtitle": "Popular with readers like you", "mode": "trending", "limit": 15, "four_pack": False},
     {"key": "arranged_by_force", "title": "Arranged by Force", "subtitle": "Marriage-of-convenience and forced-proximity stories", "mode": "tag", "tags": ["arranged-marriage", "forced-proximity"], "fallback_genres": ["romance", "contemporary romance", "drama"], "limit": 15, "strict": True, "four_pack": False},
     {"key": "twenty_years_of_new_realms", "title": "20 yrs of new realms", "subtitle": "Step into another world", "mode": "tag", "tags": ["new-realms"], "fallback_genres": ["fantasy", "magic", "adventure"], "limit": 15, "strict": True, "four_pack": False},
     {"key": "your_next_read", "title": "Your next read", "subtitle": "A next chapter picked from your recommendation ranking", "mode": "similar", "limit": 15, "four_pack": False},

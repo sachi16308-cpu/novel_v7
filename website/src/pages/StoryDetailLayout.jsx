@@ -54,13 +54,15 @@ export default function StoryDetailLayout({
   const [coverFailed, setCoverFailed] = useState(false);
   const displayCover = cover && !coverFailed;
   const genres = [...new Set([book.primary_genre, book.secondary_genre, book.genre].filter(Boolean))];
-  const storyUrl = `https://wingsaga.com/stories/${id}`;
+  const storySlug = String(book.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+  const canonicalStoryPath = storySlug ? `/stories/${id}/${storySlug}` : `/stories/${id}`;
+  const storyUrl = `https://wingsaga.com${canonicalStoryPath}`;
   usePageMeta({
     title: `${book.title || "Story"} by ${book.author || "Wingsaga Author"} | Wingsaga`,
     description: String(book.description || `Read ${book.title || "this story"} on Wingsaga.`).slice(0, 300),
     image: book.cover_path || book.coverPath || "",
     type: "book",
-    canonicalPath: `/stories/${id}`,
+    canonicalPath: canonicalStoryPath,
     structuredData: {
       "@context": "https://schema.org",
       "@type": "Book",
@@ -238,9 +240,9 @@ export default function StoryDetailLayout({
                 const title = chapter.title || "Chapter " + number;
                 return <li key={chapter.id} className={locked ? "is-locked" : ""}>
                   {locked
-                    ? <Link className="story-detail-chapter-row story-detail-chapter-row--locked" to="/login" state={{ returnTo: `/stories/${id}/chapters/${chapter.id}` }}><span className="story-detail-chapter-number" aria-hidden="true">🔒</span><span className="story-detail-chapter-copy"><small>CHAPTER {number}</small><strong>{title}</strong></span><span className="story-detail-chapter-meta">{chapterDate}<small>{words ? words.toLocaleString() + " words" : ""}</small></span><span className="story-detail-chapter-state">Sign in to read</span></Link>
+                    ? <Link className="story-detail-chapter-row story-detail-chapter-row--locked" to="/login" state={{ returnTo: `/stories/${id}/chapters/${chapter.id}` }}><span className="story-detail-chapter-number" aria-hidden="true">🔒</span><span className="story-detail-chapter-copy"><small>Chapter {number}</small><strong>{title}</strong></span><span className="story-detail-chapter-meta">{chapterDate}<small>{words ? words.toLocaleString() + " words" : ""}</small></span><span className="story-detail-chapter-state">Sign in to read</span></Link>
                   : <div className="story-detail-chapter-owner-row">
-                    <Link className="story-detail-chapter-row" to={"/stories/" + id + "/chapters/" + chapter.id}><span className="story-detail-chapter-number">{number}</span><span className="story-detail-chapter-copy"><small>CHAPTER {number}{isOwner && chapter.submission_status ? ` · ${chapter.submission_status}` : ""}</small><strong>{title}</strong></span><span className="story-detail-chapter-meta">{chapterDate}<small>{words ? words.toLocaleString() + " words" : ""}</small></span><span className="story-detail-chapter-arrow" aria-hidden="true">→</span></Link>
+                    <Link className="story-detail-chapter-row" to={"/stories/" + id + "/chapters/" + chapter.id}><span className="story-detail-chapter-number">{number}</span><span className="story-detail-chapter-copy"><small>Chapter {number}{isOwner && chapter.submission_status ? ` · ${chapter.submission_status}` : ""}</small><strong>{title}</strong></span><span className="story-detail-chapter-meta">{chapterDate}<small>{words ? words.toLocaleString() + " words" : ""}</small></span><span className="story-detail-chapter-arrow" aria-hidden="true">→</span></Link>
                     {isOwner ? <div className="story-detail-chapter-owner-actions"><Link to={`/write/${id}?chapter=${chapter.id}`}>Edit</Link></div> : null}
                   </div>}
                 </li>;

@@ -26,6 +26,7 @@ STARTUP_SQL_ALLOWLIST = frozenset({
     "05_home_hero_story_id.sql",
     "06_recommendation_exposures.sql",
     "fix_stale_cover_paths.sql",
+    "fix_restore_seed_catalog.sql",
 })
 
 DEFAULT_TAGS = [
@@ -620,6 +621,110 @@ def _cleanup_duplicate_seed_rows() -> dict[str, Any]:
     return report
 
 
+def _sanitize_public_content() -> dict[str, Any]:
+    """Hide junk test stories and clean competitor branding/legacy genres."""
+    from .content_quality import is_junk_story_title
+    from .genre_taxonomy import canonical_genre
+
+    report: dict[str, Any] = {"hidden_books": 0, "genre_fixes": 0, "notifications_fixed": 0}
+    try:
+        conn = get_connection()
+        try:
+            cursor = conn.cursor(dictionary=True) if not USE_SQLITE else conn.cursor()
+            try:
+                cursor.execute(
+                    "SELECT b.id, b.title, b.author, b.primary_genre, b.genre, b.secondary_genre, "
+                    "b.user_id, COALESCE(u.email, '') AS author_email, COALESCE(u.provider, '') AS author_provider "
+                    "FROM books b LEFT JOIN app_users u ON u.id=b.user_id"
+                )
+                rows = cursor.fetchall() or []
+            except Exception:
+                rows = []
+            junk_ids: list[int] = []
+            genre_updates: list[tuple[Any, Any, Any, int]] = []
+            for row in rows:
+                if isinstance(row, dict):
+                    bid = int(row.get("id") or 0)
+                    title = row.get("title")
+                    author = row.get("author")
+                    pg = row.get("primary_genre") or ""
+                    g = row.get("genre") or ""
+                    sg = row.get("secondary_genre") or ""
+                    owner_id = row.get("user_id")
+                    author_email = str(row.get("author_email") or "").lower()
+                    author_provider = str(row.get("author_provider") or "").lower()
+                else:
+                    bid = int(row[0] or 0)
+                    title, author, pg, g, sg = row[1], row[2], row[3] or "", row[4] or "", row[5] or ""
+                    owner_id = row[6] if len(row) > 6 else None
+                    author_email = str(row[7] or "").lower() if len(row) > 7 else ""
+                    author_provider = str(row[8] or "").lower() if len(row) > 8 else ""
+                if bid <= 0:
+                    continue
+                is_seed_author = (
+                    owner_id is None
+                    or owner_id == 0
+                    or author_email.startswith("seed_")
+                    or author_email.endswith("@wingsaga.local")
+                    or author_provider in {"seed", "demo"}
+                )
+                # Seed catalogue stories stay public. Only hide junk titles
+                # posted by real accounts.
+                if not is_seed_author and is_junk_story_title(title, author):
+                    junk_ids.append(bid)
+                    continue
+                new_pg = canonical_genre(pg) or pg
+                new_g = canonical_genre(g) or g
+                new_sg = canonical_genre(sg) or sg
+                if (new_pg or "") != (pg or "") or (new_g or "") != (g or "") or (new_sg or "") != (sg or ""):
+                    genre_updates.append((new_pg, new_g, new_sg, bid))
+            for start in range(0, len(junk_ids), 200):
+                chunk = junk_ids[start:start + 200]
+                marks = ",".join(["?"] * len(chunk)) if USE_SQLITE else ",".join(["%"] * 0 + ["%s"] * len(chunk))
+                cursor.execute(
+                    f"UPDATE books SET status_text='hidden' WHERE id IN ({marks})",
+                    tuple(chunk),
+                )
+                report["hidden_books"] += int(cursor.rowcount or 0)
+            for new_pg, new_g, new_sg, bid in genre_updates:
+                cursor.execute(
+                    "UPDATE books SET primary_genre=%s, genre=%s, secondary_genre=%s WHERE id=%s"
+                    if not USE_SQLITE else
+                    "UPDATE books SET primary_genre=?, genre=?, secondary_genre=? WHERE id=?",
+                    (new_pg, new_g, new_sg, bid),
+                )
+                report["genre_fixes"] += 1
+            try:
+                cursor.execute(
+                    "UPDATE notifications SET title='Wingsaga' "
+                    "WHERE LOWER(COALESCE(title, '')) LIKE '%inkitt%'"
+                )
+                report["notifications_fixed"] += int(cursor.rowcount or 0)
+                cursor.execute(
+                    "UPDATE notifications SET message=REPLACE(message, 'Inkitt', 'Wingsaga') "
+                    "WHERE LOWER(COALESCE(message, '')) LIKE '%inkitt%'"
+                )
+                report["notifications_fixed"] += int(cursor.rowcount or 0)
+                # New exposure rows record visible_at on insert. Backfill older
+                # rows from served_at so the exposure table has no NULL values.
+                cursor.execute(
+                    "UPDATE recommendation_exposures SET visible_at=served_at "
+                    "WHERE visible_at IS NULL"
+                )
+                report["exposures_backfilled"] = int(cursor.rowcount or 0)
+            except Exception:
+                pass
+            conn.commit()
+            if any(report.values()):
+                LOGGER.info("Public content cleanup: %s", report)
+        finally:
+            conn.close()
+    except Exception as exc:
+        report["error"] = str(exc)[:300]
+        LOGGER.warning("public content cleanup failed: %s", exc)
+    return report
+
+
 def _apply_safe_sql_scripts() -> dict[str, Any]:
     """Run every allowlisted, idempotent production SQL migration."""
     report: dict[str, Any] = {"files": [], "statements_ok": 0, "errors": []}
@@ -965,16 +1070,25 @@ def run_startup_tasks() -> dict[str, Any]:
                 result["tags_seeded"] = _seed_tags(conn)
             finally:
                 conn.close()
+            try:
+                result["content_cleanup"] = _sanitize_public_content()
+            except Exception as cleanup_exc:
+                LOGGER.warning("content cleanup skipped: %s", cleanup_exc)
         _run_safe_sql_migrations(result, enabled=auto_migrate)
-        try:
-            from .database import ensure_discover_catalog_seed
+        discover_seed_enabled = _os.getenv("AUTO_RUN_DISCOVER_SEED", "false").strip().lower() in ("1", "true", "yes")
+        if discover_seed_enabled:
+            try:
+                from .database import ensure_discover_catalog_seed
 
-            discover_seed = ensure_discover_catalog_seed(min_public_books=18)
-            result["discover_seed"] = discover_seed
-            result["force_seed"] = {"skipped": False, "reason": "ensure_discover_catalog_seed", "books": book_count, "added": discover_seed.get("books_added", 0)}
-        except Exception as seed_exc:
-            LOGGER.warning("discover catalog seed failed: %s", seed_exc)
-            result["discover_seed_error"] = str(seed_exc)
+                discover_seed = ensure_discover_catalog_seed(min_public_books=18)
+                result["discover_seed"] = discover_seed
+                result["force_seed"] = {"skipped": False, "reason": "ensure_discover_catalog_seed", "books": book_count, "added": discover_seed.get("books_added", 0)}
+            except Exception as seed_exc:
+                LOGGER.warning("discover catalog seed failed: %s", seed_exc)
+                result["discover_seed_error"] = str(seed_exc)
+                result["force_seed"] = {"skipped": True, "reason": "books_present", "books": book_count}
+        else:
+            result["discover_seed"] = {"skipped": True, "reason": "AUTO_RUN_DISCOVER_SEED_disabled"}
             result["force_seed"] = {"skipped": True, "reason": "books_present", "books": book_count}
 
         try:

@@ -14,8 +14,18 @@ export default defineConfig(({ mode }) => {
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
   };
 
+  const adsenseClient = String(env.VITE_ADSENSE_CLIENT || "").trim();
+  const adsensePlugin = {
+    name: "wingsaga-adsense-meta",
+    transformIndexHtml(html) {
+      if (!adsenseClient) return html;
+      const tags = `\n    <meta name="google-adsense-account" content="${adsenseClient}" />`;
+      return html.replace("</head>", `${tags}\n  </head>`);
+    },
+  };
+
   return {
-    plugins: [react()],
+    plugins: [react(), adsensePlugin],
     server: {
       port: 5173,
       host: true,

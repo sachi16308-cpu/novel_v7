@@ -44,6 +44,7 @@ const AccountWarnings = lazy(() => import("./pages/AccountPage").then((module) =
 const AccountLegal = lazy(() => import("./pages/AccountPage").then((module) => ({ default: module.AccountLegal })));
 const AccountLanguage = lazy(() => import("./pages/AccountPage").then((module) => ({ default: module.AccountLanguage })));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 const ContentGuidelinesPage = lazy(() => import("./pages/ContentGuidelinesPage"));
 
 function defaultRouteTitle(pathname) {
@@ -262,6 +263,7 @@ export default function App() {
                 <Route path="/my/library" element={<Navigate to="/library" replace />} />
                 <Route path="/tags/*" element={<TagPage user={user} />} />
                 <Route path="/stories/:id" element={<StoryPage user={user} />} />
+                <Route path="/stories/:id/:slug" element={<StoryPage user={user} />} />
                 <Route path="/stories/:id/review" element={<RequireAuth user={user}><ReviewPage user={user} /></RequireAuth>} />
                 <Route path="/stories/:id/reviews" element={<ReviewsPage user={user} />} />
                 <Route path="/stories/:id/chapters/:chapterId" element={<RequireAuth user={user}><ChapterPage user={user} /></RequireAuth>} />
@@ -324,7 +326,7 @@ export default function App() {
                 <Route path="/contests" element={<ContestsPage user={user} />} />
                 <Route path="/subscription" element={<SubscriptionPage user={user} />} />
                 <Route path="/community" element={<CommunityPage user={user} />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
           </>

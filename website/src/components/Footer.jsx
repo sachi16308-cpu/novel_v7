@@ -102,7 +102,7 @@ export default function Footer({ user = null }) {
         </div>
 
         <div className="ws-footer-bottom">
-          <span>© {new Date().getFullYear()} Wingsaga. All rights reserved.</span>
+          <span>{`© ${new Date().getFullYear()} Wingsaga. All rights reserved.`}</span>
           <nav aria-label="Legal">
             <Link to="/terms">Terms of service</Link>
             <Link to="/privacy">Privacy policy</Link>

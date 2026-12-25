@@ -696,7 +696,6 @@ export default function ProfilePage({ user, setupRequired = false, onProfileComp
                 </div>
                 <h1>{name}</h1>
                 {username ? <p className="profile-handle">@{username}</p> : null}
-                {me?.email ? <p className="profile-email">{me.email}</p> : null}
                 <ProfileBio text={me?.bio} fallback="Your story is still being written. Add a little about yourself to your profile." />
                 <div className="profile-identity-meta">
                   {me?.country ? <span><span aria-hidden="true">⌖</span>{me.country}</span> : null}
@@ -995,10 +994,7 @@ export default function ProfilePage({ user, setupRequired = false, onProfileComp
               <dl className="profile-about-details profile-about-details--list">
                 {[
                   ["Name", name],
-                  ["Email", me?.email || user?.email],
                   ["Username", username ? `@${username}` : ""],
-                  ["Gender", me?.gender],
-                  ["Birthday", birthdayToDisplay(me?.birth_date)],
                   ["Location", me?.country || user?.country],
                   ["Published stories", String(publishedStoryCount)],
                   ["Drafts", String(draftStoryCount)],

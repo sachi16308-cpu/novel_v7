@@ -1300,6 +1300,14 @@ def register_recommendation_routes(main_mod) -> None:
             return {"ok": True, "recorded": 0, "reason": "duplicate"}
 
         weight = _duration_weight(kind, reading_seconds)
+        visitor_store.mark_recommendation_visible(
+            visitor_id=visitor_id if not uid else "",
+            user_id=uid,
+            story_id=book_id,
+            execute_write=execute_write,
+            use_sqlite=_use_sqlite(),
+            logger=logger,
+        )
         recorded = False
         try:
             if uid:
@@ -1362,6 +1370,14 @@ def register_recommendation_routes(main_mod) -> None:
         ids = list(dict.fromkeys(value for value in ids if value > 0))[:60]
         recorded = 0
         for book_id in ids:
+            visitor_store.mark_recommendation_visible(
+                visitor_id=visitor_id if not uid else "",
+                user_id=uid,
+                story_id=book_id,
+                execute_write=execute_write,
+                use_sqlite=_use_sqlite(),
+                logger=logger,
+            )
             try:
                 if visitor_store.record_recommendation_event(
                     visitor_id=visitor_id if not uid else "",
@@ -1386,6 +1402,7 @@ def register_recommendation_routes(main_mod) -> None:
         user: dict[str, Any] | None = Depends(optional_user),
     ):
         uid = int((user or {}).get("user_id") or 0)
+        visitor_id, profile = _touch_visitor(request, response)
         try:
             book_id = int(payload.get("book_id") or 0)
         except (TypeError, ValueError):
@@ -1393,6 +1410,14 @@ def register_recommendation_routes(main_mod) -> None:
         event_type = str(payload.get("event_type") or "view").strip().lower()
         if book_id <= 0:
             return {"ok": True, "recorded": False}
+        visitor_store.mark_recommendation_visible(
+            visitor_id=visitor_id if not uid else "",
+            user_id=uid,
+            story_id=book_id,
+            execute_write=execute_write,
+            use_sqlite=_use_sqlite(),
+            logger=logger,
+        )
 
         def _num(name: str, maximum: int = 7200) -> int:
             try:

@@ -81,7 +81,7 @@ function routeCopy(pathname, books) {
 export default function SiteChrome({ pathname }) {
   const [books, setBooks] = useState([]);
   const [failedCoverPaths, setFailedCoverPaths] = useState(() => new Set());
-  const hidePageCover = pathname === "/" || pathname === "/discover" || pathname.startsWith("/stories/") || pathname.startsWith("/write") || pathname.startsWith("/edit") || pathname.startsWith("/manage-stories") || pathname === "/genres" || pathname.startsWith("/genres/") || pathname.startsWith("/tags/") || pathname.startsWith("/authors/") || pathname.startsWith("/account") || ["/profile", "/library", "/notifications", "/community", "/contests", "/audiobooks", "/subscription", "/login"].includes(pathname);
+  const hidePageCover = pathname === "/" || pathname === "/discover" || pathname.startsWith("/stories/") || pathname.startsWith("/write") || pathname.startsWith("/edit") || pathname.startsWith("/manage-stories") || pathname === "/genres" || pathname.startsWith("/genres/") || pathname.startsWith("/tags/") || pathname.startsWith("/authors/") || pathname.startsWith("/account") || ["/profile", "/library", "/notifications", "/community", "/contests", "/audiobooks", "/subscription", "/login", "/about", "/help", "/contact", "/privacy", "/privacy-policy", "/terms", "/terms-of-service", "/cookies", "/cookie-policy", "/content-guidelines"].includes(pathname);
 
   useEffect(() => {
     let active = true;

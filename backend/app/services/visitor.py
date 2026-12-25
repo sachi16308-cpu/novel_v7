@@ -601,6 +601,7 @@ def record_recommendation_exposures(
     expires_at = (now + timedelta(days=max(1, int(retention_days)))).strftime(
         "%Y-%m-%d %H:%M:%S"
     )
+    visible_at = now.strftime("%Y-%m-%d %H:%M:%S")
     rows: list[tuple[Any, ...]] = []
     for exposure in exposures:
         try:
@@ -619,6 +620,7 @@ def record_recommendation_exposures(
             str(exposure.get("section_key") or "")[:64],
             str(exposure.get("language") or "")[:64],
             expires_at,
+            visible_at,
         ))
     if not rows:
         return 0
@@ -627,13 +629,13 @@ def record_recommendation_exposures(
     insert = "INSERT OR IGNORE" if use_sqlite else "INSERT IGNORE"
     columns = (
         "user_id, visitor_id, story_id, feed_session_id, request_id, "
-        "generation_id, section_key, language, expires_at"
+        "generation_id, section_key, language, expires_at, visible_at"
     )
     recorded = 0
     try:
         for start in range(0, len(rows), 100):
             batch = rows[start:start + 100]
-            row_placeholders = "(" + ", ".join(["%s"] * 9) + ")"
+            row_placeholders = "(" + ", ".join(["%s"] * 10) + ")"
             values = ", ".join([row_placeholders] * len(batch))
             params = tuple(value for row in batch for value in row)
             _, affected = execute_write(
@@ -645,6 +647,36 @@ def record_recommendation_exposures(
     except Exception as exc:
         logger.warning("recommendation exposure write failed: %s", exc)
         return recorded
+
+
+def mark_recommendation_visible(
+    *,
+    visitor_id: str = "",
+    user_id: int = 0,
+    story_id: int = 0,
+    execute_write,
+    use_sqlite: bool,
+    logger,
+) -> None:
+    """Record when a served card was actually seen/clicked by the reader."""
+    if (not visitor_id and not user_id) or int(story_id or 0) <= 0:
+        return
+    try:
+        ensure_tables(execute_write, use_sqlite, logger)
+        if user_id:
+            execute_write(
+                "UPDATE recommendation_exposures SET visible_at=CURRENT_TIMESTAMP "
+                "WHERE user_id=%s AND story_id=%s AND visible_at IS NULL",
+                (int(user_id), int(story_id)),
+            )
+        else:
+            execute_write(
+                "UPDATE recommendation_exposures SET visible_at=CURRENT_TIMESTAMP "
+                "WHERE visitor_id=%s AND story_id=%s AND visible_at IS NULL",
+                (visitor_id, int(story_id)),
+            )
+    except Exception as exc:
+        logger.debug("recommendation visible_at update skipped: %s", exc)
 
 
 def recent_recommendation_exposures(

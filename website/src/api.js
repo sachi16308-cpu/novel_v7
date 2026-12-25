@@ -586,11 +586,13 @@ export function getMyStories() {
   return request("/api/write/stories");
 }
 
-export function searchStories(q, genre) {
+export function searchStories(q, genre, options = {}) {
   const params = new URLSearchParams();
   if (q) params.set("query", q);
   if (genre) params.set("genre", genre);
-  return request(`/api/search?${params.toString()}`);
+  if (options.limit) params.set("limit", String(options.limit));
+  if (options.offset) params.set("offset", String(options.offset));
+  return request(`/api/search?${params.toString()}`, { cache: "no-store" });
 }
 
 export function getSearchSuggestions(query, scope = "title") {
