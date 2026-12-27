@@ -4218,6 +4218,43 @@ def similar_stories(
     }
 
 
+# Local-language topic words mapped to English search terms. Sinhala and Tamil
+# readers type topics such as "ආදරය" (love) or "காதல்" (love); the catalogue
+# mostly stores English titles and genres, so expand those topics before search.
+_TOPIC_SEARCH_MAP: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    (("ආදර", "ආදරය", "ආදරේ", "ප්‍රේම", "ප්‍රේමය", "காதல்", "காதல", "அன்பு"), ("love", "romance")),
+    (("බිය", "භය", "பயம்", "அச்சம்"), ("fear", "horror")),
+    (("මරණ", "மரணம்"), ("death", "dead")),
+    (("යුද්ධ", "போர்"), ("war", "battle")),
+    (("පවුල", "குடும்பம்"), ("family",)),
+    (("පළිගැනීම", "பழிவாங்கல்"), ("revenge",)),
+    (("මායා", "මන්ත්‍ර", "மாய", "சூனியம்"), ("magic", "fantasy")),
+    (("රහස", "ரகசியம்"), ("secret", "mystery")),
+    (("මුහුද", "கடல்"), ("sea", "ocean", "tide")),
+    (("රජු", "රජ", "அரசன்", "ராணி"), ("king", "queen", "crown")),
+    (("අවතාර", "பேய்"), ("ghost", "haunted")),
+    (("පාසල", "பள்ளி"), ("school", "campus")),
+    (("ගම", "கிராமம்"), ("village",)),
+    (("සිහින", "கனவு"), ("dream",)),
+    (("ජීවිත", "வாழ்க்கை"), ("life",)),
+    (("හදවත", "இதயம்"), ("heart",)),
+    (("මිතුර", "நண்பன்"), ("friend",)),
+)
+
+
+def _search_topic_variants(text: str) -> list[str]:
+    low = (text or "").strip().casefold()
+    if not low:
+        return []
+    variants: list[str] = []
+    for keys, mapped in _TOPIC_SEARCH_MAP:
+        if any(key in low for key in keys):
+            for term in mapped:
+                if term != low and term not in variants:
+                    variants.append(term)
+    return variants
+
+
 @app.get("/api/search")
 def search_stories(
     query: str = Query(default=""),
@@ -4288,6 +4325,8 @@ def search_stories(
             "views": int(r.get("view_count") or 0),
         }
 
+    search_terms = ([q_low] + _search_topic_variants(q_raw)) if q_raw else []
+
     def _find_books(filter_language: bool) -> list[dict[str, Any]]:
         conditions = [publicly_available, "COALESCE(rating, 0)>=%s"]
         params: list[Any] = [min_rating]
@@ -4295,36 +4334,39 @@ def search_stories(
             conditions.append(f"{language_sql}=%s")
             params.append(language)
         if q_raw:
-            like = f"%{q_low}%"
-            language_synonyms = {
-                "sinhala": ["sinhala", "sinhalese", "si"],
-                "si": ["sinhala", "sinhalese", "si"],
-                "tamil": ["tamil", "ta"],
-                "ta": ["tamil", "ta"],
-                "english": ["english", "en", "en-us", "eng"],
-                "en": ["english", "en", "en-us", "eng"],
-            }.get(q_low)
-            language_clause = "OR LOWER(COALESCE(language, '')) LIKE %s"
-            extra_params: list[Any] = [like]
-            if language_synonyms:
-                marks = ", ".join(["%s"] * len(language_synonyms))
-                language_clause = f"OR LOWER(TRIM(COALESCE(language, ''))) IN ({marks})"
-                extra_params = list(language_synonyms)
-            conditions.append("""(
-                LOWER(COALESCE(title, '')) LIKE %s
-                OR LOWER(COALESCE(author, '')) LIKE %s
-                OR LOWER(COALESCE(description, '')) LIKE %s
-                OR LOWER(COALESCE(genre, '')) LIKE %s
-                OR LOWER(COALESCE(primary_genre, '')) LIKE %s
-                OR LOWER(COALESCE(secondary_genre, '')) LIKE %s
-                """ + language_clause + """
-                OR EXISTS (
-                    SELECT 1 FROM book_tags bt
-                    JOIN tags t ON t.id = bt.tag_id
-                    WHERE bt.book_id = books.id AND LOWER(COALESCE(t.name, '')) LIKE %s
-                )
-            )""")
-            params.extend([like] * 6 + extra_params + [like])
+            term_clauses: list[str] = []
+            for term_index, term in enumerate(search_terms):
+                like = f"%{term}%"
+                language_synonyms = ({
+                    "sinhala": ["sinhala", "sinhalese", "si"],
+                    "si": ["sinhala", "sinhalese", "si"],
+                    "tamil": ["tamil", "ta"],
+                    "ta": ["tamil", "ta"],
+                    "english": ["english", "en", "en-us", "eng"],
+                    "en": ["english", "en", "en-us", "eng"],
+                }.get(term) if term_index == 0 else None)
+                language_clause = "OR LOWER(COALESCE(language, '')) LIKE %s"
+                extra_params: list[Any] = [like]
+                if language_synonyms:
+                    marks = ", ".join(["%s"] * len(language_synonyms))
+                    language_clause = f"OR LOWER(TRIM(COALESCE(language, ''))) IN ({marks})"
+                    extra_params = list(language_synonyms)
+                term_clauses.append("""(
+                    LOWER(COALESCE(title, '')) LIKE %s
+                    OR LOWER(COALESCE(author, '')) LIKE %s
+                    OR LOWER(COALESCE(description, '')) LIKE %s
+                    OR LOWER(COALESCE(genre, '')) LIKE %s
+                    OR LOWER(COALESCE(primary_genre, '')) LIKE %s
+                    OR LOWER(COALESCE(secondary_genre, '')) LIKE %s
+                    """ + language_clause + """
+                    OR EXISTS (
+                        SELECT 1 FROM book_tags bt
+                        JOIN tags t ON t.id = bt.tag_id
+                        WHERE bt.book_id = books.id AND LOWER(COALESCE(t.name, '')) LIKE %s
+                    )
+                )""")
+                params.extend([like] * 6 + extra_params + [like])
+            conditions.append("(" + " OR ".join(term_clauses) + ")")
         if g:
             genre_like = f"%{g.lower()}%"
             conditions.append("""(
@@ -4337,21 +4379,29 @@ def search_stories(
         if q_raw:
             # Relevance first (exact title, title prefix, exact genre, genre,
             # title, author, tag/description), then language preference.
-            order_by = """CASE
-                    WHEN LOWER(TRIM(COALESCE(title, '')))=%s THEN 0
-                    WHEN LOWER(COALESCE(title, '')) LIKE %s THEN 1
-                    WHEN LOWER(TRIM(COALESCE(NULLIF(primary_genre, ''), NULLIF(genre, ''), '')))=%s THEN 2
-                    WHEN LOWER(COALESCE(primary_genre, genre, '')) LIKE %s THEN 3
-                    WHEN LOWER(COALESCE(title, '')) LIKE %s THEN 4
-                    WHEN LOWER(COALESCE(author, '')) LIKE %s THEN 5
-                    ELSE 6
-                END,
-                CASE WHEN """ + language_sql + """=%s THEN 0 ELSE 1 END,
-                COALESCE(rating, 0) DESC, COALESCE(view_count, 0) DESC, id DESC"""
-            params.extend([
-                q_low, f"{q_low}%", q_low, f"%{q_low}%",
-                f"%{q_low}%", f"%{q_low}%", language,
-            ])
+            rank_terms = search_terms or [q_low]
+            rank_clauses: list[str] = []
+            rank_params: list[Any] = []
+            for term_index, term in enumerate(rank_terms):
+                base = term_index * 10
+                rank_clauses.extend([
+                    f"WHEN LOWER(TRIM(COALESCE(title, '')))=%s THEN {base}",
+                    f"WHEN LOWER(COALESCE(title, '')) LIKE %s THEN {base + 1}",
+                    f"WHEN LOWER(TRIM(COALESCE(NULLIF(primary_genre, ''), NULLIF(genre, ''), '')))=%s THEN {base + 2}",
+                    f"WHEN LOWER(COALESCE(primary_genre, genre, '')) LIKE %s THEN {base + 3}",
+                    f"WHEN LOWER(COALESCE(title, '')) LIKE %s THEN {base + 4}",
+                    f"WHEN LOWER(COALESCE(author, '')) LIKE %s THEN {base + 5}",
+                ])
+                rank_params.extend([
+                    term, f"{term}%", term, f"%{term}%",
+                    f"%{term}%", f"%{term}%",
+                ])
+            order_by = (
+                "CASE " + " ".join(rank_clauses) + " ELSE 999 END, "
+                "CASE WHEN " + language_sql + "=%s THEN 0 ELSE 1 END, "
+                "COALESCE(rating, 0) DESC, COALESCE(view_count, 0) DESC, id DESC"
+            )
+            params.extend(rank_params + [language])
         # Fetch a broad page so junk rows can be removed before pagination.
         params.append(600)
         rows = fetch_all(

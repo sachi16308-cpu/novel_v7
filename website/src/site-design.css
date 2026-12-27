@@ -7821,7 +7821,7 @@ body.nav-open { overflow: hidden; }
   --brand: #16785F;
   --brand-hover: #205B4C;
   --brand-deep: #205B4C;
-  --font: "Instrument Sans", "DM Sans", system-ui, sans-serif;
+  --font: "DM Sans", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
   --header-h: 68px;
 }
 :root[data-theme="dark"] {

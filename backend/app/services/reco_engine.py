@@ -53,7 +53,8 @@ LANGUAGE_LABELS = {
 
 # New accounts start in English. Returning readers keep a 60% English share;
 # the remaining 40% follows their decayed language preferences.
-ENGLISH_HOME_SHARE = 0.60
+ENGLISH_HOME_SHARE = 0.65
+TRENDING_MIN_VIEWS = 50
 LANGUAGE_MIX_CAP = 1.0 - ENGLISH_HOME_SHARE
 # One title search in a language is a hint; three of them are a clear signal.
 LANGUAGE_SEARCH_STEPS = 3
@@ -370,9 +371,13 @@ def _verified_story_language(value: Any) -> str:
 
 
 def _english_quota(limit: int) -> int:
-    """Integer ceil(60% of N), without floating point rounding drift."""
+    """Integer ceil(65% of N), without floating point rounding drift.
+
+    The 5-point margin above the 60% minimum keeps every shelf safely above
+    the target even when one card changes language.
+    """
     count = max(0, int(limit or 0))
-    return (3 * count + 4) // 5
+    return (13 * count + 19) // 20
 
 
 class RecommendationEngine:
@@ -439,7 +444,7 @@ class RecommendationEngine:
     ) -> list[dict[str, Any]]:
         """Apply the backend language quota while preserving the shelf topic.
 
-        Each shelf has at least ceil(60% * N) verified English stories. If a
+        Each shelf has at least ceil(65% * N) verified English stories. If a
         topic does not have enough eligible English inventory, the shelf is
         shortened instead of silently filling English slots with another
         language or unknown-language stories.
@@ -525,7 +530,7 @@ class RecommendationEngine:
         if len(english_pool) < english_required:
             # The largest N for which ceil(0.60 * N) can be satisfied with
             # this English inventory. Do not silently substitute other books.
-            deliverable_limit = min(limit, (5 * len(english_pool)) // 3)
+            deliverable_limit = min(limit, (20 * len(english_pool)) // 13)
             if deliverable_limit <= 0:
                 return []
             english_required = min(
@@ -1861,10 +1866,15 @@ class RecommendationEngine:
             def _add_genre_row(row: Any, weight: float) -> None:
                 if weight <= 0:
                     return
-                for field in ("primary_genre", "secondary_genre", "genre"):
-                    name = str(_row_get(row, field) or "").strip().casefold()
-                    if name:
-                        genres[name] = genres.get(name, 0.0) + weight
+                primary = str(_row_get(row, "primary_genre") or "").strip().casefold()
+                secondary = str(_row_get(row, "secondary_genre") or "").strip().casefold()
+                legacy = str(_row_get(row, "genre") or "").strip().casefold()
+                if primary:
+                    genres[primary] = genres.get(primary, 0.0) + weight
+                elif legacy:
+                    genres[legacy] = genres.get(legacy, 0.0) + weight
+                if secondary and secondary != primary:
+                    genres[secondary] = genres.get(secondary, 0.0) + weight * 0.35
 
             try:
                 for row in self._rows(
@@ -2651,12 +2661,19 @@ class RecommendationEngine:
                 continue
             language = str(_row_get(book, "language") or "").strip().casefold()
             normalized_language = regional_config.normalize_language(language)
+            primary_genre = str(
+                _row_get(book, "primary_genre") or _row_get(book, "genre") or ""
+            ).strip().casefold()
+            secondary_genre = str(_row_get(book, "secondary_genre") or "").strip().casefold()
             genres = {
-                str(_row_get(book, key) or "").strip().casefold()
-                for key in ("primary_genre", "secondary_genre", "genre")
+                value for value in (primary_genre, secondary_genre)
             } - {""}
             book_tags = tags_by_book.get(bid, set())
-            genre_affinity = sum(genre_prefs.get(name, 0.0) for name in genres) / max_genre_pref
+            genre_affinity = (
+                genre_prefs.get(primary_genre, 0.0)
+                + 0.35 * genre_prefs.get(secondary_genre, 0.0)
+            ) / max_genre_pref
+            genre_affinity = min(1.25, genre_affinity)
             tag_affinity = sum(tag_prefs.get(name, 0.0) for name in book_tags) / max_tag_pref
             language_affinity = language_prefs.get(normalized_language, 0.0) / max_language_pref
             search_hits = search_hits_by_book.get(bid, 0)
@@ -2801,7 +2818,10 @@ class RecommendationEngine:
             # The reader's learned genres/likes must clearly lead the top of
             # the feed, not only add a tiny fraction to the fused score.
             if genre_prefs:
-                score += 0.30 * normalized["genre"].get(bid, 0.0)
+                # Make a reader's strongest genres visibly lead the feed.
+                # Before this, engagement/freshness could outvote genre by a
+                # wide margin and reading a Horror story left Horror at 0.
+                score += 0.55 * normalized["genre"].get(bid, 0.0)
             if info.get("new_writer"):
                 score += 0.055
             source_scores = dict(provenance.get(bid, {}))
@@ -2947,7 +2967,7 @@ class RecommendationEngine:
                 preferred_languages |= self._search_language_group()
             preferred_languages |= self._reader_languages
         if preferred_languages:
-            # Keep English at 60%; reserve the remaining 40% for the reader's
+            # Keep English at 65%; reserve the remaining 35% for the reader's
             # active non-English languages. Final per-row balancing applies
             # their individual decayed language weights.
             preferred_share = self._preferred_language_share(preferred_languages)
@@ -3515,24 +3535,6 @@ class RecommendationEngine:
             )
             used_story_ids.update(int(item["id"]) for item in india_blended_items)
 
-        if enabled.get("trending_global", True):
-            global_ranked = sorted(ranked, key=global_trending_score, reverse=True)
-            items = self._pick(
-                global_ranked,
-                limit=section_limit,
-                author_limit=author_limit,
-                exclude_ids=used_story_ids,
-            )
-            if items:
-                used_story_ids.update(int(item["id"]) for item in items)
-                sections.append({
-                    "key": "trending_global",
-                    "title": "Globally Trending Stories",
-                    "subtitle": "Stories readers across Wingsaga are engaging with",
-                    "source": "global_engagement",
-                    "items": items,
-                })
-
         if enabled.get("global_popular_english", True) and not has_behavior:
             # Keep a dedicated English global shelf available alongside the
             # reader's country-based language discovery.
@@ -3629,6 +3631,27 @@ class RecommendationEngine:
                     "title": "Globally Popular English Stories",
                     "subtitle": "The most-read English stories on Wingsaga right now",
                     "source": "global_popular_english",
+                    "items": items,
+                })
+
+        if enabled.get("trending_global", True):
+            # Diversify so a broadly loved genre cannot take every slot.
+            global_ranked = self._diversify_by_genre(
+                sorted(ranked, key=global_trending_score, reverse=True)
+            )
+            items = self._pick(
+                global_ranked,
+                limit=section_limit,
+                author_limit=author_limit,
+                exclude_ids=used_story_ids,
+            )
+            if items:
+                used_story_ids.update(int(item["id"]) for item in items)
+                sections.append({
+                    "key": "trending_global",
+                    "title": "Globally Trending Stories",
+                    "subtitle": "Stories readers across Wingsaga are engaging with",
+                    "source": "global_engagement",
                     "items": items,
                 })
 
@@ -4560,6 +4583,22 @@ class RecommendationEngine:
                 exclude_ids=used | hero_ids,
             ))
         used.update(int(item["id"]) for item in hero)
+        # Balance the hero language mix before any shelf is built, so every
+        # later shelf knows the exact hero books and never repeats them.
+        active_languages = self._active_reader_languages(ctx)
+        page_story_ids: set[int] = set()
+        hero = self._balance_section_languages(
+            hero,
+            ranked,
+            active_languages,
+            len(hero),
+            language_mix=home_language_mix,
+        )
+        for item in hero:
+            story_id = int(item.get("id") or 0)
+            if story_id > 0:
+                page_story_ids.add(story_id)
+                used.add(story_id)
 
         sections: list[dict[str, Any]] = []
         section_predicates: dict[str, Callable[[dict[str, Any]], bool] | None] = {}
@@ -4590,10 +4629,10 @@ class RecommendationEngine:
                 [entry for entry in language_pool if entry.get("language") == primary_language]
                 + [entry for entry in language_pool if entry.get("language") != primary_language]
             )
-        strict_rows: list[dict[str, Any]] = []
         shelf_rows = sorted(
             enumerate(HOME_SECTIONS),
             key=lambda indexed_row: (
+                -1 if indexed_row[1].get("strict") else
                 0 if indexed_row[1].get("mode") in {"genre", "tag"} else
                 1 if indexed_row[1].get("mode") in {"fresh", "completed"} else 2,
                 indexed_row[0],
@@ -4624,8 +4663,58 @@ class RecommendationEngine:
             )
             items: list[dict[str, Any]] = []
             if row.get("strict"):
-                strict_rows.append(row)
-                continue
+                # Strict topic rails must show matching tag stories first, so
+                # they are built with the genre/tag rails (before the generic
+                # fresh/personalized rails can consume their stories).
+                fallback_genres = {
+                    str(genre).strip().casefold()
+                    for genre in (row.get("fallback_genres") or ())
+                    if str(genre).strip()
+                }
+                fallback_any_completed = bool(row.get("fallback_any_completed"))
+                if fallback_genres or fallback_any_completed:
+                    tag_predicate = predicate
+
+                    def predicate_with_topic_fallback(
+                        entry: dict[str, Any],
+                        *,
+                        tags_predicate=tag_predicate,
+                        allowed_genres=fallback_genres,
+                        completed_fallback=fallback_any_completed,
+                        completed_only=bool(row.get("completed_only")),
+                    ) -> bool:
+                        if tags_predicate is not None and tags_predicate(entry):
+                            return True
+                        book = entry.get("book") or {}
+                        is_completed = bool(
+                            _row_get(book, "is_completed")
+                            or str(_row_get(book, "status_text") or "").casefold()
+                            == "completed"
+                        )
+                        if completed_only and not is_completed:
+                            return False
+                        if completed_fallback and is_completed:
+                            return True
+                        genres = {
+                            str(value).strip().casefold()
+                            for value in (entry.get("genres") or ())
+                            if str(value).strip()
+                        }
+                        for field in ("genre", "primary_genre", "secondary_genre"):
+                            value = str(_row_get(book, field) or "").strip().casefold()
+                            if value:
+                                genres.add(value)
+                        return bool(genres & allowed_genres)
+
+                    predicate = predicate_with_topic_fallback
+                    ordered = [
+                        entry for entry in ordered
+                        if tag_predicate is not None and tag_predicate(entry)
+                    ] + [
+                        entry for entry in ranked
+                        if predicate(entry)
+                        and (tag_predicate is None or not tag_predicate(entry))
+                    ]
             row_language_pool = [
                 entry for entry in language_pool
                 if predicate is None or predicate(entry)
@@ -4681,9 +4770,9 @@ class RecommendationEngine:
                         pool,
                         limit=row_quota,
                         author_limit=max(2, row_quota),
-                        exclude_ids=used - {
-                            int(entry.get("id") or 0) for entry in pool
-                        },
+                        # Never reuse a story already placed on the page by
+                        # an earlier shelf or the hero row.
+                        exclude_ids=used,
                         # The pool is already the reader's language, so the
                         # quota alone decides the mix.
                         language_mix=False,
@@ -4755,128 +4844,36 @@ class RecommendationEngine:
             })
             section_predicates[key] = predicate
 
-        active_languages = self._active_reader_languages(ctx)
-        page_story_ids: set[int] = set()
-        hero = self._balance_section_languages(
-            hero,
-            ranked,
-            active_languages,
-            len(hero),
-            language_mix=home_language_mix,
-        )
-        for item in hero:
-            story_id = int(item.get("id") or 0)
-            if story_id > 0:
-                page_story_ids.add(story_id)
         section_limits = {
             str(row.get("key") or ""): int(row.get("limit") or 15)
             for row in HOME_SECTIONS
         }
-        strict_section_keys: set[str] = set()
-        for row in strict_rows:
-            key = str(row.get("key") or "")
-            strict_section_keys.add(key)
-            tags = tuple(
-                str(name).strip().casefold()
-                for name in (row.get("tags") or ())
-                if str(name).strip()
-            )
-            ordered, predicate = self._shelf(
-                ranked,
-                mode=str(row.get("mode") or "tag"),
-                key=key,
-                tags=tags,
-                completed_only=bool(row.get("completed_only")),
-                for_home_feed=True,
-            )
-            limit = int(row.get("limit") or 15)
-            fallback_genres = {
-                str(genre).strip().casefold()
-                for genre in (row.get("fallback_genres") or ())
-                if str(genre).strip()
-            }
-            fallback_any_completed = bool(row.get("fallback_any_completed"))
-            if fallback_genres or fallback_any_completed:
-                tag_predicate = predicate
-
-                def predicate_with_topic_fallback(
-                    entry: dict[str, Any],
-                    *,
-                    tags_predicate=tag_predicate,
-                    allowed_genres=fallback_genres,
-                    completed_fallback=fallback_any_completed,
-                    completed_only=bool(row.get("completed_only")),
-                ) -> bool:
-                    if tags_predicate is not None and tags_predicate(entry):
-                        return True
-                    book = entry.get("book") or {}
-                    is_completed = bool(
-                        _row_get(book, "is_completed")
-                        or str(_row_get(book, "status_text") or "").casefold()
-                        == "completed"
-                    )
-                    if completed_only and not is_completed:
-                        return False
-                    if completed_fallback and is_completed:
-                        return True
-                    genres = {
-                        str(value).strip().casefold()
-                        for value in (entry.get("genres") or ())
-                        if str(value).strip()
-                    }
-                    for field in ("genre", "primary_genre", "secondary_genre"):
-                        value = str(_row_get(book, field) or "").strip().casefold()
-                        if value:
-                            genres.add(value)
-                    return bool(genres & allowed_genres)
-
-                predicate = predicate_with_topic_fallback
-                ordered = [
-                    entry for entry in ordered
-                    if tag_predicate is not None and tag_predicate(entry)
-                ] + [
-                    entry for entry in ranked
-                    if predicate(entry)
-                    and (tag_predicate is None or not tag_predicate(entry))
-                ]
-            items = self._balance_section_languages(
-                [],
-                ordered,
-                active_languages,
-                limit,
-                exclude_ids=page_story_ids,
-                predicate=predicate,
-                language_mix=home_language_mix,
-            )
-            for item in items:
-                story_id = int(item.get("id") or 0)
-                if story_id > 0:
-                    page_story_ids.add(story_id)
-            if items:
-                sections.append({
-                    "key": key,
-                    "title": row["title"],
-                    "subtitle": row.get("subtitle") or "",
-                    "four_pack": bool(row.get("four_pack")),
-                    "books": items,
-                })
-
+        # Every book already placed on the page (hero + all shelves). The
+        # language balance below must keep a shelf's own books but never pull
+        # a story that is already used by another shelf, otherwise the same
+        # card can repeat across rails.
+        all_display_ids = set(used)
         for section in sections:
-            if str(section.get("key") or "") in strict_section_keys:
-                continue
+            own_ids = {
+                int(item.get("id") or 0)
+                for item in (section.get("books") or [])
+                if int(item.get("id") or 0) > 0
+            }
             section["books"] = self._balance_section_languages(
                 list(section.get("books") or []),
                 ranked,
                 active_languages,
                 section_limits.get(str(section.get("key") or ""), 15),
-                exclude_ids=page_story_ids,
+                exclude_ids=all_display_ids - own_ids,
                 predicate=section_predicates.get(str(section.get("key") or "")),
                 language_mix=home_language_mix,
             )
-            for item in section["books"]:
-                story_id = int(item.get("id") or 0)
-                if story_id > 0:
-                    page_story_ids.add(story_id)
+            all_display_ids.update(
+                int(item.get("id") or 0)
+                for item in section["books"]
+                if int(item.get("id") or 0) > 0
+            )
+        page_story_ids = set(all_display_ids)
         # Headline shelves must never be starved to zero by topic shelves that
         # consumed the whole verified-English inventory. Reallocate into any
         # missing/short Recommended For You or Trending Now rail, first from the
@@ -5030,47 +5027,6 @@ class RecommendationEngine:
                     if not replaced:
                         break
                 target_section["books"] = target_books
-        # Small-catalogue fallback: keep every home shelf visible even when a
-        # cross-shelf dedupe pass would otherwise leave too few stories.
-        if len(ranked) < requested_home_count:
-            section_by_key = {
-                str(section.get("key") or ""): section for section in sections
-            }
-            fallback_cards: list[dict[str, Any]] = []
-            for entry in ranked:
-                card = _entry_card(entry)
-                if card is not None:
-                    fallback_cards.append(card)
-            if fallback_cards:
-                for definition in HOME_SECTIONS:
-                    key = str(definition.get("key") or "")
-                    limit = int(definition.get("limit") or 15)
-                    target = min(limit, len(fallback_cards))
-                    section = section_by_key.get(key)
-                    books = list(section.get("books") or []) if section else []
-                    have_ids = {int(item.get("id") or 0) for item in books}
-                    for card in fallback_cards:
-                        if len(books) >= target:
-                            break
-                        story_id = int(card.get("id") or 0)
-                        if story_id <= 0 or story_id in have_ids:
-                            continue
-                        books.append(dict(card))
-                        have_ids.add(story_id)
-                    if not books:
-                        continue
-                    if section is not None:
-                        section["books"] = books
-                    else:
-                        new_section = {
-                            "key": definition["key"],
-                            "title": definition["title"],
-                            "subtitle": definition.get("subtitle") or "",
-                            "four_pack": bool(definition.get("four_pack")),
-                            "books": books,
-                        }
-                        sections.append(new_section)
-                        section_by_key[key] = new_section
         sections = [section for section in sections if section.get("books")]
         section_order = {
             str(row.get("key") or ""): index
@@ -5222,14 +5178,22 @@ class RecommendationEngine:
         if mode == "trending":
             # Trending means readers finish it, return to it and rate it well.
             # Raw views are only one small input so unknown 0-view stories do
-            # not appear in the trending rows.
+            # not appear in the trending rows. Stories with almost no reads
+            # must never enter Trending.
+            min_views = float(self.config.get("trending_min_views") or TRENDING_MIN_VIEWS)
+            eligible = [
+                entry for entry in ranked
+                if _as_float(_row_get(entry.get("book") or {}, "view_count")) >= min_views
+            ]
+            if len(eligible) < 5:
+                eligible = ranked
             return (
                 sorted(
-                    ranked,
-                    key=lambda entry: float(entry.get("score", 0.0)) * 0.28
-                    + parts(entry).get("quality", 0.0) * 0.36
-                    + parts(entry).get("engagement", 0.0) * 0.22
-                    + parts(entry).get("freshness", 0.0) * 0.09
+                    eligible,
+                    key=lambda entry: float(entry.get("score", 0.0)) * 0.18
+                    + parts(entry).get("quality", 0.0) * 0.24
+                    + parts(entry).get("engagement", 0.0) * 0.42
+                    + parts(entry).get("freshness", 0.0) * 0.11
                     + parts(entry).get("regional", 0.0) * 0.05,
                     reverse=True,
                 ),

@@ -7,6 +7,7 @@ from unittest.mock import patch
 from app.services import regional_config
 from app.services.home_sections import HOME_SECTIONS
 from app.services.reco_engine import (
+    ENGLISH_HOME_SHARE,
     LANGUAGE_MIX_CAP,
     LANGUAGE_REPEAT_CAP,
     RecommendationEngine,
@@ -454,7 +455,7 @@ class RecommendationEngineSectionTests(unittest.TestCase):
                 item["language"].casefold() in {"sinhala", "tamil"}
                 for item in items
             )
-            self.assertEqual(round(limit * 0.4), preferred_count)
+            self.assertEqual(round(limit * LANGUAGE_MIX_CAP), preferred_count)
             self.assertEqual(limit, len(items))
 
     def test_language_mix_requires_meaningful_non_english_signals(self):
@@ -505,11 +506,11 @@ class RecommendationEngineSectionTests(unittest.TestCase):
         }
         self.assertFalse(engine._english_only_for_reader(searched_new_reader))
         self.assertEqual(
-            {"english": 0.6, "sinhala": 0.4},
+            {"english": ENGLISH_HOME_SHARE, "sinhala": LANGUAGE_MIX_CAP},
             engine._home_language_mix(searched_new_reader),
         )
         self.assertEqual(
-            {"english": 0.6, "sinhala": 0.4},
+            {"english": ENGLISH_HOME_SHARE, "sinhala": LANGUAGE_MIX_CAP},
             engine._home_language_mix({
                 **fresh_context,
                 "is_new_account": False,
@@ -524,9 +525,9 @@ class RecommendationEngineSectionTests(unittest.TestCase):
             "languages": {"sinhala": 3.0, "tamil": 3.0, "hindi": 3.0},
         })
         self.assertEqual({"english", "hindi", "sinhala", "tamil"}, set(three_language_mix))
-        self.assertAlmostEqual(0.6, three_language_mix["english"])
+        self.assertAlmostEqual(ENGLISH_HOME_SHARE, three_language_mix["english"])
         for language in ("hindi", "sinhala", "tamil"):
-            self.assertAlmostEqual(0.4 / 3, three_language_mix[language])
+            self.assertAlmostEqual(LANGUAGE_MIX_CAP / 3, three_language_mix[language])
 
     def test_language_mix_weights_frequent_search_languages_more(self):
         engine = self.make_engine([])
@@ -537,9 +538,9 @@ class RecommendationEngineSectionTests(unittest.TestCase):
             "language_search_counts": {"sinhala": 1.0, "tamil": 3.0},
         })
 
-        self.assertAlmostEqual(0.6, mix["english"])
-        self.assertAlmostEqual(0.1, mix["sinhala"])
-        self.assertAlmostEqual(0.3, mix["tamil"])
+        self.assertAlmostEqual(ENGLISH_HOME_SHARE, mix["english"])
+        self.assertAlmostEqual(LANGUAGE_MIX_CAP * 0.25, mix["sinhala"])
+        self.assertAlmostEqual(LANGUAGE_MIX_CAP * 0.75, mix["tamil"])
 
     def test_language_activity_decays_so_recent_taste_wins(self):
         today = datetime.now(timezone.utc).date()
@@ -1110,7 +1111,7 @@ class RecommendationEngineSectionTests(unittest.TestCase):
                 )
 
                 self.assertFalse(result["english_only_new_user"])
-                self.assertEqual(0.6, result["language_mix"]["english"])
+                self.assertEqual(ENGLISH_HOME_SHARE, result["language_mix"]["english"])
                 self.assertTrue(result["sections"])
                 shelves = [{"key": "hero", "books": result["hero"]}]
                 shelves.extend(result["sections"])
@@ -1374,7 +1375,7 @@ class RecommendationEngineSectionTests(unittest.TestCase):
             "no_verified_english_inventory",
             result["quota_shortages"][0]["reason"],
         )
-        self.assertEqual(9, result["quota_shortages"][0]["required_english"])
+        self.assertEqual(10, result["quota_shortages"][0]["required_english"])
 
     def test_india_home_feed_enforces_the_common_english_quota(self):
         stories = (
@@ -1503,9 +1504,12 @@ class RecommendationEngineSectionTests(unittest.TestCase):
 
     def test_english_quota_rounds_up_for_small_and_odd_shelves(self):
         self.assertEqual(
-            {1: 1, 2: 2, 3: 2, 7: 5, 11: 7},
-            {size: _english_quota(size) for size in (1, 2, 3, 7, 11)},
+            {1: 1, 2: 2, 3: 2, 7: 5, 11: 8, 30: 20, 15: 10},
+            {size: _english_quota(size) for size in (1, 2, 3, 7, 11, 30, 15)},
         )
+        # The quota must keep a margin above the 60% minimum on every shelf.
+        for size in range(1, 41):
+            self.assertGreaterEqual(_english_quota(size) / size, 0.65)
 
     def test_row_language_shuffle_only_reorders_and_interleaves_existing_books(self):
         engine = self.make_engine([])

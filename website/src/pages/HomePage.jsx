@@ -2000,8 +2000,8 @@ export default function HomePage({ user }) {
               }}>{label}</button>
             ))}
           </div>
-          <p className="meta">{searchLoading ? 'Searching…' : searchError ? 'Search unavailable' : searchScope === 'profile' ? `${authorResults.length} people found` : searchScope === 'tag' ? `${tagResults.length} tags found` : `${searchTotal || trending.length} stories found`}</p>
-          <Link className="btn btn-ghost btn-sm" to="/">Clear search</Link>
+          <p className="meta">{searchLoading ? 'Searching…' : searchError ? 'Search unavailable' : searchScope === 'profile' ? `${authorResults.length} people found` : searchScope === 'tag' ? `${tagResults.length} tags found` : `${searchTotal || trending.length} ${Number(searchTotal || trending.length) === 1 ? "story" : "stories"} found`}</p>
+          <Link className="btn btn-ghost btn-sm clear-search-link" to="/">Clear search</Link>
         </div>
       ) : null}
 

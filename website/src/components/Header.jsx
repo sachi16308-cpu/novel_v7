@@ -628,7 +628,7 @@ export default function Header({ user, onLogout, onAuthSuccess }) {
 
             <div className={`nav-dropdown nav-genres-dropdown${genresOpen ? " open" : ""}${location.pathname.startsWith("/genres/") ? " active" : ""}`} ref={genresRef}>
               <button type="button" className="nav-dropdown-btn" aria-haspopup="true" aria-expanded={genresOpen} onClick={() => setGenresOpen((open) => !open)}>
-                <span>Browse</span><span className="nav-genre-chevron" aria-hidden="true">⌄</span>
+                <span>Browse</span><span className="nav-genre-chevron" aria-hidden="true"><svg viewBox="0 0 12 8" width="12" height="8" fill="none"><path d="M1 1.5 6 6.5l5-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
               </button>
               <div className="nav-dropdown-panel nav-genres-panel" role="menu">
                 {BROWSE_GENRES.map((genre) => (

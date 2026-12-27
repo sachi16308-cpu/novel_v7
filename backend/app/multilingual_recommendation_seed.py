@@ -278,7 +278,7 @@ def build_multilingual_seed_stories() -> tuple[dict[str, Any], ...]:
                 "title": (
                     language["titles"][index]
                     if index < len(language["titles"])
-                    else f"{language['titles'][index % len(language['titles'])]} {index + 1}"
+                    else f"{language['titles'][index % len(language['titles'])]} — {hero}"
                 ),
                 "author": language["authors"][index % len(language["authors"])],
                 "email": f"seed-{story_key}@wingsaga.test",

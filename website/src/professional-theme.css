@@ -26038,3 +26038,48 @@ body.nav-open {
     transition-duration: .01ms !important;
   }
 }
+
+/* ==========================================================================
+   LIBRARY PAGE — FULL-WIDTH DESKTOP CANVAS
+   The collection section and hero were forced to 100vw with negative margins
+   inside a narrower, clipped page container. That cut off the left and right
+   sides on desktop. Keep the page and its children full width, and align the
+   inner content to the shared site canvas instead.
+   ========================================================================== */
+@media (min-width: 701px) {
+  .main .library-page.library-experience,
+  :root .main .library-page.library-experience {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 0 64px !important;
+    overflow: visible !important;
+  }
+  .main .library-page.library-experience > .library-hero-host.genre-explorer-page {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .main .library-page.library-experience .library-genre-hero {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 0 34px !important;
+    padding-left: max(28px, calc((100% - 1560px) / 2)) !important;
+    padding-right: max(28px, calc((100% - 1560px) / 2)) !important;
+    border-radius: 0 !important;
+  }
+  .main .library-page.library-experience > #collectionSection.library-saved-library,
+  .main .library-page.library-experience > .library-saved-library,
+  :root .main .library-page.library-experience > #collectionSection.library-saved-library {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 0 36px !important;
+    padding-left: max(28px, calc((100% - 1560px) / 2)) !important;
+    padding-right: max(28px, calc((100% - 1560px) / 2)) !important;
+    border-radius: 0 !important;
+  }
+}

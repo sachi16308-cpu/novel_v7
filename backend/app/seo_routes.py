@@ -58,7 +58,13 @@ def _abs_asset(path: object) -> str:
 
 
 def _story_url(story_id: object, title: object) -> str:
-    return f"{ORIGIN}/stories/{int(story_id or 0)}/{slugify(title)}"
+    identifier = int(story_id or 0)
+    slug = slugify(title)
+    if slug == "story":
+        # Non-Latin titles have no ASCII characters. Use a unique, readable
+        # fallback instead of sending every Sinhala/Tamil story to "/story".
+        slug = f"story-{identifier}" if identifier > 0 else "story"
+    return f"{ORIGIN}/stories/{identifier}/{slug}"
 
 
 def _json_ld(payload: Any) -> str:
@@ -120,7 +126,7 @@ def _page(
 <main>
 {body}
 </main>
-<footer><a href="{ORIGIN}/about">About</a> · <a href="{ORIGIN}/privacy">Privacy</a> · <a href="{ORIGIN}/terms">Terms</a></footer>
+<footer><a href="{ORIGIN}/about">About</a> · <a href="{ORIGIN}/privacy-policy">Privacy</a> · <a href="{ORIGIN}/terms">Terms</a></footer>
 </body>
 </html>"""
     return Response(content=html, status_code=status_code, media_type="text/html; charset=utf-8")
@@ -164,7 +170,12 @@ def register_seo_routes(app, *, fetch_all: Callable) -> None:
     @app.get("/sitemap.xml")
     def sitemap_xml():
         urls: list[tuple[str, str]] = []
+        # List one canonical URL per legal page. The short aliases still work,
+        # but must not duplicate the same page in the sitemap.
+        skipped_aliases = {"privacy", "terms-of-service", "cookies"}
         for path, (title, _desc) in STATIC_PAGES.items():
+            if path in skipped_aliases:
+                continue
             urls.append((f"{ORIGIN}/{path}", ""))
         for genre in ("Romance", "Fantasy", "Thriller", "Mystery", "Sci-Fi", "Drama", "Horror", "LGBTQ+", "Young Adult", "Werewolves & Shifters"):
             urls.append((f"{ORIGIN}/genres/{quote(genre)}", ""))
@@ -376,7 +387,12 @@ def register_seo_routes(app, *, fetch_all: Callable) -> None:
         key = "/".join(parts)
         if key in STATIC_PAGES:
             title, description = STATIC_PAGES[key]
-            canonical = f"{ORIGIN}/{key}"
+            canonical_key = {
+                "privacy": "privacy-policy",
+                "terms-of-service": "terms",
+                "cookies": "cookie-policy",
+            }.get(key, key)
+            canonical = f"{ORIGIN}/{canonical_key}"
             body = f"<h1>{escape(title.split(' | ')[0])}</h1><p>{escape(description)}</p>"
             return _page(title=title, description=description, canonical=canonical, body=body)
 

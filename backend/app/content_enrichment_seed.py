@@ -376,10 +376,9 @@ def run_content_enrichment(force: bool = False) -> dict[str, Any]:
     except Exception as exc:
         result["wall"] = {"error": str(exc)}
 
-    try:
-        result["reviews"] = seed_sample_reviews(limit_books=40)
-    except Exception as exc:
-        result["reviews"] = {"error": str(exc)}
+    # Sample reviews are disabled: generated 5-star reviews from Guest
+    # accounts are fake content and must not appear in Top Reviews.
+    result["reviews"] = {"reviews_added": 0, "disabled": True}
 
     result["ran"] = True
     _ENRICHMENT_DONE = True

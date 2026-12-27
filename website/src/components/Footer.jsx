@@ -105,7 +105,7 @@ export default function Footer({ user = null }) {
           <span>{`© ${new Date().getFullYear()} Wingsaga. All rights reserved.`}</span>
           <nav aria-label="Legal">
             <Link to="/terms">Terms of service</Link>
-            <Link to="/privacy">Privacy policy</Link>
+            <Link to="/privacy-policy">Privacy policy</Link>
             <Link to="/cookie-policy">Cookie policy</Link>
             <button
               type="button"

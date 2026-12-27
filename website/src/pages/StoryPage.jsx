@@ -280,7 +280,7 @@ export default function StoryPage({ user }) {
     && Number(book.user_id || book.author_user_id) === Number(user?.user_id || user?.id));
 
   if (error) return <div className="container page error-banner">{error}</div>;
-  if (!book) return <div className="container page">Loading story…</div>;
+  if (!book) return <div className="container page page-loading"><span role="status">Loading story…</span></div>;
 
   return <StoryDetailLayout
     id={id}

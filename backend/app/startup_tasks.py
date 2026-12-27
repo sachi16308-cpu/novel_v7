@@ -623,10 +623,13 @@ def _cleanup_duplicate_seed_rows() -> dict[str, Any]:
 
 def _sanitize_public_content() -> dict[str, Any]:
     """Hide junk test stories and clean competitor branding/legacy genres."""
-    from .content_quality import is_junk_story_title
+    from .content_quality import is_junk_story_title, is_seed_junk_title
     from .genre_taxonomy import canonical_genre
 
-    report: dict[str, Any] = {"hidden_books": 0, "genre_fixes": 0, "notifications_fixed": 0}
+    report: dict[str, Any] = {
+        "hidden_books": 0, "genre_fixes": 0, "notifications_fixed": 0,
+        "author_fixes": 0, "title_fixes": 0,
+    }
     try:
         conn = get_connection()
         try:
@@ -668,8 +671,11 @@ def _sanitize_public_content() -> dict[str, Any]:
                     or author_email.endswith("@wingsaga.local")
                     or author_provider in {"seed", "demo"}
                 )
-                # Seed catalogue stories stay public. Only hide junk titles
-                # posted by real accounts.
+                # Hide junk from real accounts and generated seed junk
+                # (numbered templates, repeated-word titles).
+                if is_seed_author and is_seed_junk_title(title):
+                    junk_ids.append(bid)
+                    continue
                 if not is_seed_author and is_junk_story_title(title, author):
                     junk_ids.append(bid)
                     continue
@@ -694,6 +700,27 @@ def _sanitize_public_content() -> dict[str, Any]:
                     (new_pg, new_g, new_sg, bid),
                 )
                 report["genre_fixes"] += 1
+            # Fix the known author-name typo and the unclosed-bracket title.
+            try:
+                cursor.execute(
+                    "UPDATE app_users SET display_name=%s WHERE display_name=%s",
+                    ("Supun D Bandara", "Supun D Bandata"),
+                )
+                report["author_fixes"] += int(cursor.rowcount or 0)
+                cursor.execute(
+                    "UPDATE books SET author=%s WHERE author=%s",
+                    ("Supun D Bandara", "Supun D Bandata"),
+                )
+                report["author_fixes"] += int(cursor.rowcount or 0)
+                bracket_sql = (
+                    "UPDATE books SET title=title || ')' WHERE title LIKE ? AND title NOT LIKE '%%)'"
+                    if USE_SQLITE else
+                    "UPDATE books SET title=CONCAT(title, ')') WHERE title LIKE %s AND title NOT LIKE '%%%%)'"
+                )
+                cursor.execute(bracket_sql, ("%(The Dark Princess",))
+                report["title_fixes"] += int(cursor.rowcount or 0)
+            except Exception as fix_exc:
+                LOGGER.warning("content typo cleanup skipped: %s", fix_exc)
             try:
                 cursor.execute(
                     "UPDATE notifications SET title='Wingsaga' "
@@ -714,6 +741,23 @@ def _sanitize_public_content() -> dict[str, Any]:
                 report["exposures_backfilled"] = int(cursor.rowcount or 0)
             except Exception:
                 pass
+            # Remove generated sample reviews (four fixed templates). They
+            # made Top Reviews show fake 5-star reviews from Guest accounts.
+            try:
+                seed_comments = (
+                    "Could not put this down. Great pacing!",
+                    "Loved the characters and the emotional arc.",
+                    "Solid plot with a few surprises. Recommend.",
+                    "Beautifully written. Waiting for the next chapter.",
+                )
+                marks = ",".join(["?"] * len(seed_comments)) if USE_SQLITE else ",".join(["%s"] * len(seed_comments))
+                cursor.execute(
+                    f"DELETE FROM book_reviews WHERE comment IN ({marks})",
+                    seed_comments,
+                )
+                report["seed_reviews_removed"] = int(cursor.rowcount or 0)
+            except Exception as review_exc:
+                LOGGER.warning("seed review cleanup skipped: %s", review_exc)
             conn.commit()
             if any(report.values()):
                 LOGGER.info("Public content cleanup: %s", report)
@@ -1070,11 +1114,14 @@ def run_startup_tasks() -> dict[str, Any]:
                 result["tags_seeded"] = _seed_tags(conn)
             finally:
                 conn.close()
+        # Run idempotent SQL scripts first so the final content cleanup wins
+        # over scripts that restore seed rows (for example seed junk).
+        _run_safe_sql_migrations(result, enabled=auto_migrate)
+        if auto_migrate:
             try:
                 result["content_cleanup"] = _sanitize_public_content()
             except Exception as cleanup_exc:
                 LOGGER.warning("content cleanup skipped: %s", cleanup_exc)
-        _run_safe_sql_migrations(result, enabled=auto_migrate)
         discover_seed_enabled = _os.getenv("AUTO_RUN_DISCOVER_SEED", "false").strip().lower() in ("1", "true", "yes")
         if discover_seed_enabled:
             try:
@@ -1407,5 +1454,10 @@ def run_startup_tasks() -> dict[str, Any]:
             "skipped": True,
             "reason": "serverless_startup_timeout_protection",
         }
+
+    try:
+        result["content_cleanup"] = _sanitize_public_content()
+    except Exception as cleanup_exc:
+        LOGGER.warning("content cleanup skipped: %s", cleanup_exc)
 
     return result

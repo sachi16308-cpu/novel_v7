@@ -19,8 +19,8 @@
   --radius-pill: 999px;
   --max: 1200px;
   --max-wide: 1320px;
-  --font: "DM Sans", "Inter", system-ui, sans-serif;
-  --serif: "Literata", Georgia, "Times New Roman", serif;
+  --font: "DM Sans", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
+  --serif: "Literata", "Noto Sans Sinhala", "Noto Sans Tamil", Georgia, "Times New Roman", serif;
   --header-h: 64px;
   --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
   --shadow-glow: 0 8px 28px rgba(20,118,91, 0.28);
@@ -6072,7 +6072,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   --ref-pink: #C95D45;
   --ref-pink-soft: #CFF7E6;
   --ref-pink-glow: rgba(20,118,91,.18);
-  --serif: "Fraunces", "Literata", Georgia, "Times New Roman", serif;
+  --serif: "Fraunces", "Noto Sans Sinhala", "Noto Sans Tamil", Georgia, "Times New Roman", serif;
   --radius: 14px;
   --shadow-card: 0 20px 50px rgba(0,0,0,.34);
 }

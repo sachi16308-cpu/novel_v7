@@ -203,7 +203,10 @@ def _seed_authors(execute_write, fetch_all) -> list[dict[str, Any]]:
 
 def _title_for(index: int) -> str:
     adjective = _ADJECTIVES[index % len(_ADJECTIVES)]
-    noun = _NOUNS[(index // len(_ADJECTIVES)) % len(_NOUNS)]
+    noun_index = (index // len(_ADJECTIVES)) % len(_NOUNS)
+    if _NOUNS[noun_index] == adjective:
+        noun_index = (noun_index + 1) % len(_NOUNS)
+    noun = _NOUNS[noun_index]
     return f"{adjective} {noun}"
 
 

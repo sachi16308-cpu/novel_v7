@@ -958,3 +958,67 @@ input, textarea, select,
 .not-found-card { max-width: 560px; padding: 34px; text-align: center; }
 .not-found-card h1 { margin: 10px 0; font-family: var(--serif); font-size: clamp(1.8rem, 4vw, 2.6rem); color: var(--site-ink); }
 .not-found-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+
+/* Clear search contrast + Browse menu chevron (SVG avoids tofu glyph) */
+.home-search-heading .clear-search-link {
+  color: var(--site-ink) !important;
+  background: var(--site-surface) !important;
+  border: 1px solid var(--site-line) !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.home-search-heading .clear-search-link:hover {
+  border-color: var(--site-brand) !important;
+  color: var(--site-brand) !important;
+}
+.site-header--pro .nav-genre-chevron { display: inline-flex; align-items: center; }
+.site-header--pro .nav-genre-chevron svg { display: block; }
+
+/* ---------- Mobile audit fixes: hero contrast, footer, overflow, tags ---------- */
+:root body .main .home-page.home-page--minimal .discovery-home--hero-only > .discovery-hero {
+  color: #ffffff !important;
+  background:
+    radial-gradient(ellipse at 78% 48%, color-mix(in srgb, var(--discovery-hero-accent, #62b99b) 38%, #111916) 0%, #111916 65%, #0b110e 100%) !important;
+}
+:root body .main .home-page.home-page--minimal .discovery-home--hero-only .discovery-hero-copy :is(h1, .discovery-hero-byline, .discovery-hero-description, .discovery-hero-facts) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: currentColor;
+}
+:root body .main .home-page.home-page--minimal .discovery-home--hero-only .discovery-hero-facts > span {
+  background: rgba(255, 255, 255, .12) !important;
+  border-color: rgba(255, 255, 255, .22) !important;
+  color: #f8fcfa !important;
+}
+:root body .main .home-page.home-page--minimal .discovery-home--hero-only .discovery-hero-description { color: rgba(255, 255, 255, .88) !important; }
+.page-loading { display: grid; min-height: 40vh; place-items: center; color: var(--site-muted, #4e5b54); font-weight: 600; }
+.main, .main .home-page, .main .story-detail-page, .main .chapter-page, .main .profile-page, .main .library-page {
+  max-width: 100%;
+  overflow-x: clip;
+}
+@media (max-width: 899px) {
+  .ws-footer-wrapper .ws-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px 18px !important;
+  }
+  .ws-footer-wrapper .ws-footer-brand { grid-column: 1 / -1; }
+  .ws-footer-wrapper .ws-footer-brand p { max-width: 60ch; }
+  .ws-footer-wrapper .ws-footer-app-badge { max-width: 180px; }
+}
+@media (max-width: 767px) {
+  .main .home-page .book-card-badges,
+  .main .home-story-card-slot .book-card-badges {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+  .main .home-page .book-tag-chip,
+  .main .home-story-card-slot .book-tag-chip { flex: 0 0 auto !important; max-width: 100% !important; }
+  .main :is(.btn, button, .profile-tab, .notification-tab, .search-scope-tabs button, .header-icon-link, .header-profile-link, .menu-toggle) { min-height: 44px; }
+  .main .arrow-carousel-track,
+  .main .discover-story-track,
+  .main .home-shelf-track { scroll-snap-type: x mandatory; gap: 10px !important; padding-inline: 12px !important; }
+  .main .arrow-carousel-item { scroll-snap-align: start; }
+  .main .home-search-heading { align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .main .search-scope-tabs { width: 100% !important; max-width: 100% !important; justify-content: flex-start !important; overflow-x: auto; }
+  .main .search-scope-tabs > button { flex: 1 0 auto; min-width: 92px; }
+}

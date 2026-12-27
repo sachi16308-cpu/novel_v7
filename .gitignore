@@ -105,6 +105,10 @@ dist/
 **/screenshots/
 **/.chrome-audit/
 **/.tmp-*
+**/probe*.mjs
+**/shot*.mjs
+**/capture.mjs
+**/mobile-check.png
 *.log
 *_log.txt
 *.db

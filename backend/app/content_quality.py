@@ -41,6 +41,21 @@ def normalize_title(value: object) -> str:
     return " ".join(str(value or "").strip().casefold().split())
 
 
+_REPEATED_WORD_RE = re.compile(r"(?<!\w)(\w+)\s+\1(?!\w)", re.IGNORECASE)
+
+
+def is_seed_junk_title(title: object) -> bool:
+    """True for generated seed titles that look numbered or repeated."""
+    clean = normalize_title(title)
+    if not clean:
+        return True
+    if _REPEATED_WORD_RE.search(clean):
+        return True
+    if re.search(r"\s+\d{1,2}$", clean):
+        return True
+    return False
+
+
 def is_junk_story_title(title: object, author: object = "") -> bool:
     clean = normalize_title(title)
     if not clean:
@@ -52,6 +67,8 @@ def is_junk_story_title(title: object, author: object = "") -> bool:
     if _VOWEL_LESS_RE.fullmatch(clean):
         return True
     if re.search(r"(.)\1{3,}", clean):
+        return True
+    if _REPEATED_WORD_RE.search(clean):
         return True
     # Titles made only of repeated keyboard characters or digits.
     compact = re.sub(r"[^a-z0-9]", "", clean)
