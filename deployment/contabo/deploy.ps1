@@ -12,6 +12,19 @@ $scpExe = Join-Path $env:SystemRoot 'System32\OpenSSH\scp.exe'
 if (-not (Test-Path -LiteralPath $sshExe)) { $sshExe = 'ssh.exe' }
 if (-not (Test-Path -LiteralPath $scpExe)) { $scpExe = 'scp.exe' }
 
+# AdSense (and any other VITE_*) values are baked into the static build.
+# Vite already reads website/.env*; also pass through VITE_* values from the
+# compose environment file so ads configured for the VPS ship in the dist.
+$deployEnv = Join-Path $PSScriptRoot '.env'
+if (Test-Path -LiteralPath $deployEnv) {
+    foreach ($line in Get-Content -LiteralPath $deployEnv) {
+        if ($line -match '^\s*(VITE_[A-Za-z0-9_]+)\s*=\s*(.*?)\s*$') {
+            $value = $Matches[2].Trim().Trim('"').Trim("'")
+            if ($value) { Set-Item -Path "Env:$($Matches[1])" -Value $value }
+        }
+    }
+}
+
 Push-Location (Join-Path $repo 'website')
 try { npm.cmd run build; if ($LASTEXITCODE -ne 0) { throw 'Website build failed.' } }
 finally { Pop-Location }

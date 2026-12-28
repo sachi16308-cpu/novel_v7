@@ -869,6 +869,26 @@ def _run_safe_sql_migrations(result: dict[str, Any], *, enabled: bool) -> None:
         raise RuntimeError(f"Automatic SQL migrations failed: {report['errors']}")
 
 
+def _seed_if_empty_enabled() -> bool:
+    """Only fill an empty books table when a catalog seed is explicitly on.
+
+    force_seed_if_empty() used to run on every migration pass, so clearing the
+    seed data still re-created it on the next restart even with all
+    AUTO_RUN_*_SEED flags off.
+    """
+    import os
+
+    for key in (
+        "AUTO_RUN_HOME_CATALOG_SEED",
+        "AUTO_RUN_INKITT_SEED",
+        "AUTO_RUN_DISCOVER_SEED",
+        "ENABLE_INKITT_SEED",
+    ):
+        if os.getenv(key, "false").strip().lower() in ("1", "true", "yes"):
+            return True
+    return False
+
+
 def _run_recommendation_seed(result: dict[str, Any], *, on_vercel: bool) -> None:
     import os
 
@@ -1097,9 +1117,15 @@ def run_startup_tasks() -> dict[str, Any]:
         if auto_migrate and not _FULL_STARTUP_MIGRATIONS_DONE:
             try:
                 result["migrations"] = run_startup_migrations()
-                from .database import force_seed_if_empty
+                if _seed_if_empty_enabled():
+                    from .database import force_seed_if_empty
 
-                result["force_seed"] = force_seed_if_empty()
+                    result["force_seed"] = force_seed_if_empty()
+                else:
+                    result["force_seed"] = {
+                        "skipped": True,
+                        "reason": "catalog_seed_disabled",
+                    }
                 _FULL_STARTUP_MIGRATIONS_DONE = True
             except Exception as migration_exc:
                 result["migration_error"] = str(migration_exc)
@@ -1304,15 +1330,18 @@ def run_startup_tasks() -> dict[str, Any]:
         LOGGER.exception("run_startup_migrations failed")
         raise RuntimeError("Automatic database migrations failed.") from mig_exc
 
-    try:
-        from .database import force_seed_if_empty
+    if _seed_if_empty_enabled():
+        try:
+            from .database import force_seed_if_empty
 
-        seed_report = force_seed_if_empty()
-        result["force_seed"] = seed_report
-        LOGGER.info("force_seed_if_empty: %s", seed_report)
-    except Exception as seed_exc:
-        LOGGER.exception("force_seed_if_empty failed")
-        raise RuntimeError("Automatic baseline database seeding failed.") from seed_exc
+            seed_report = force_seed_if_empty()
+            result["force_seed"] = seed_report
+            LOGGER.info("force_seed_if_empty: %s", seed_report)
+        except Exception as seed_exc:
+            LOGGER.exception("force_seed_if_empty failed")
+            raise RuntimeError("Automatic baseline database seeding failed.") from seed_exc
+    else:
+        result["force_seed"] = {"skipped": True, "reason": "catalog_seed_disabled"}
 
     try:
         conn = get_connection()

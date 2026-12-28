@@ -33,6 +33,7 @@ export default function ResponsiveCover({
         style={style}
         loading={loading}
         decoding={decoding}
+        draggable={false}
         onError={onError}
         fetchPriority={fetchPriority}
       />
@@ -50,6 +51,7 @@ export default function ResponsiveCover({
         style={style}
         loading={loading}
         decoding={decoding}
+        draggable={false}
         sizes={sizes}
         onError={onError}
         fetchPriority={fetchPriority}

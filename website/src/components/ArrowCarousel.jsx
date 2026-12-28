@@ -21,7 +21,6 @@ export default function ArrowCarousel({
   const [hasEntered, setHasEntered] = useState(true);
   const [offset, setOffset] = useState(0);
   const [maxOffset, setMaxOffset] = useState(0);
-  const [dragging, setDragging] = useState(false);
   const dragRef = useRef(null);
   const offsetRef = useRef(0);
   const suppressClickRef = useRef(false);
@@ -128,6 +127,11 @@ export default function ArrowCarousel({
     return Math.max(0, Math.min(maxOffset, snapped));
   }
 
+  function setDraggingClass(active) {
+    const viewport = viewportRef.current;
+    if (viewport) viewport.classList.toggle("is-dragging", active);
+  }
+
   function handlePointerDown(event) {
     if (!maxOffset || (event.pointerType === "mouse" && event.button !== 0)) return;
     dragRef.current = {
@@ -137,12 +141,18 @@ export default function ArrowCarousel({
       startOffset: offset,
       lastX: event.clientX,
       lastTime: event.timeStamp,
+      samples: [{ x: event.clientX, t: event.timeStamp }],
       velocity: 0,
       active: false,
       moved: false,
       horizontal: false,
     };
     suppressClickRef.current = false;
+  }
+
+  function applyTrackOffset(value) {
+    const track = trackRef.current;
+    if (track) track.style.transform = `translate3d(-${value}px, 0, 0)`;
   }
 
   function handlePointerMove(event) {
@@ -160,16 +170,29 @@ export default function ArrowCarousel({
       drag.active = true;
       drag.horizontal = true;
       drag.moved = true;
-      setDragging(true);
+      const track = trackRef.current;
+      if (track) track.style.transition = "none";
+      // Toggle the drag class directly so the whole rail does not re-render
+      // (and stall) at the start of every swipe.
+      setDraggingClass(true);
       try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* ignore */ }
     }
     event.preventDefault();
-    const elapsed = Math.max(1, event.timeStamp - drag.lastTime);
-    drag.velocity = (event.clientX - drag.lastX) / elapsed;
+    drag.samples.push({ x: event.clientX, t: event.timeStamp });
+    while (drag.samples.length > 2 && event.timeStamp - drag.samples[0].t > 90) {
+      drag.samples.shift();
+    }
+    const first = drag.samples[0];
+    const elapsed = Math.max(1, event.timeStamp - first.t);
+    drag.velocity = (event.clientX - first.x) / elapsed;
     drag.lastX = event.clientX;
     drag.lastTime = event.timeStamp;
+    // Move the track directly during the gesture. React state updates on every
+    // touch move re-render every card in the rail and make the swipe stutter.
     const next = Math.max(0, Math.min(maxOffset, drag.startOffset - dx));
-    setOffset(next);
+    drag.latest = next;
+    offsetRef.current = next;
+    applyTrackOffset(next);
     if (Math.abs(dx) > 10) suppressClickRef.current = true;
   }
 
@@ -178,11 +201,24 @@ export default function ArrowCarousel({
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
     if (!drag.active) return;
-    setDragging(false);
     try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* ignore */ }
-    const current = offsetRef.current;
-    const momentum = drag.velocity * 120;
-    setOffset(snapOffset(Math.max(0, Math.min(maxOffset, current + momentum))));
+    const current = drag.latest ?? offsetRef.current;
+    // Give short, quick flicks a little extra glide. Cap it so a fling never
+    // jumps the whole rail past where the reader expects to land.
+    // Swiping left gives a negative x velocity but must push the rail forward
+    // (larger offset), so the glide term is the negated velocity.
+    const momentum = Math.max(-maxOffset, Math.min(maxOffset, -drag.velocity * 220));
+    const finalOffset = snapOffset(Math.max(0, Math.min(maxOffset, current + momentum)));
+    const track = trackRef.current;
+    // Re-enable the CSS transition while the track is still at the dragged
+    // position, then move to the final offset in the next frame. This makes
+    // the release glide and snap smoothly instead of jumping.
+    setDraggingClass(false);
+    if (track) track.style.transition = "";
+    if (track) void track.offsetWidth;
+    offsetRef.current = finalOffset;
+    applyTrackOffset(finalOffset);
+    setOffset(finalOffset);
   }
 
   function handleClickCapture(event) {
@@ -237,20 +273,22 @@ export default function ArrowCarousel({
         </button>
       ) : null}
       <div
-        className={`arrow-carousel-viewport${dragging ? " is-dragging" : ""}`}
+        className="arrow-carousel-viewport"
         ref={viewportRef}
         onFocusCapture={keepFocusedItemVisible}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishPointerDrag}
         onPointerCancel={finishPointerDrag}
+        onDragStart={(event) => event.preventDefault()}
         onClickCapture={handleClickCapture}
       >
         {hasEntered ? (
           <div
             className={`arrow-carousel-track ${className}`.trim()}
             ref={trackRef}
-            style={{ transform: `translate3d(-${offset}px, 0, 0)`, transition: dragging ? "none" : undefined }}
+            style={{ transform: `translate3d(-${offset}px, 0, 0)` }}
+            draggable={false}
           >
             {Children.map(children, (child) => (
               <div className={`arrow-carousel-item ${itemClassName}`.trim()}>

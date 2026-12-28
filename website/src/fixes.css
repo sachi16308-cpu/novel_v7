@@ -1022,3 +1022,146 @@ input, textarea, select,
   .main .search-scope-tabs { width: 100% !important; max-width: 100% !important; justify-content: flex-start !important; overflow-x: auto; }
   .main .search-scope-tabs > button { flex: 1 0 auto; min-width: 92px; }
 }
+
+/* ---------- Story rail drag: no native image drag, no text select ---------- */
+/* Phone CSS sets touch-action: manipulation on every link. Inside a story
+   rail that lets the browser take horizontal swipes away from the carousel,
+   so keep horizontal gestures for the drag handler on every rail child. */
+.main .arrow-carousel > .arrow-carousel-viewport,
+.main .arrow-carousel > .arrow-carousel-viewport * {
+  touch-action: pan-y !important;
+}
+.main .arrow-carousel > .arrow-carousel-viewport { cursor: grab; }
+.main .arrow-carousel > .arrow-carousel-viewport.is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.main .arrow-carousel .arrow-carousel-track :is(img, picture, a, article) {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------- Mobile footer: compact 2-column layout, balanced padding ---------- */
+@media (max-width: 899px) {
+  .ws-footer-wrapper .ws-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 16px 20px !important;
+    padding-top: 22px !important;
+    padding-bottom: 14px !important;
+  }
+  .ws-footer-wrapper .ws-footer-brand { grid-column: 1 / -1; }
+  .ws-footer-wrapper .ws-footer-brand > p { margin-bottom: 12px; line-height: 1.55; }
+  .ws-footer-wrapper .ws-footer-link-group { gap: 0; }
+  .ws-footer-wrapper .ws-footer-link-group h3 { margin: 0 0 4px; }
+  .ws-footer-wrapper .ws-footer-link-group a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0;
+    line-height: 1.3;
+  }
+  .ws-footer-bottom { padding-top: 14px; gap: 6px; }
+  .ws-footer-bottom nav { gap: 0 14px; }
+  .ws-footer-bottom nav a,
+  .ws-footer-privacy-link { min-height: 32px; }
+}
+@media (max-width: 600px) {
+  body .site-footer--novelhub.ws-footer-wrapper {
+    margin-top: 18px;
+    padding-bottom: 12px;
+  }
+  .ws-footer-wrapper .ws-footer-grid {
+    gap: 14px 16px !important;
+    padding-top: 18px !important;
+    padding-bottom: 12px !important;
+  }
+  .ws-footer-wrapper .ws-footer-brand > p { margin-bottom: 10px; font-size: .78rem; }
+  .ws-footer-wrapper .ws-footer-logo { margin-bottom: 8px !important; }
+  .ws-footer-wrapper .ws-footer-app-badge { padding: 6px 14px 6px 11px; }
+  /* Discover has six links: span both columns, then wrap its links in two columns. */
+  .ws-footer-wrapper .ws-footer-link-group[aria-label="Discover"] {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+  .ws-footer-wrapper .ws-footer-link-group[aria-label="Discover"] h3 { grid-column: 1 / -1; }
+  .ws-footer-wrapper .ws-footer-link-group h3 { font-size: .8rem; }
+  .ws-footer-wrapper .ws-footer-link-group a { min-height: 34px; font-size: .78rem; }
+  .ws-footer-bottom { padding-top: 12px; }
+  .ws-footer-bottom > span { font-size: .68rem; }
+  .ws-footer-bottom nav a,
+  .ws-footer-privacy-link { min-height: 30px; font-size: .7rem; }
+}
+
+/* ---------- Home mobile touch targets + rating badge on story packs ---------- */
+/* Desktop/home packs hide the rating badge in the base theme; keep it visible. */
+.main .home-page .story-pack-tile .book-rating-badge {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+}
+@media (max-width: 767px) {
+  /* Hero primary/secondary buttons: 44px tap height. */
+  :root body .main .home-page.home-page--minimal .discovery-home--hero-only .discovery-hero-actions .discovery-button {
+    min-height: 44px !important;
+    height: auto !important;
+    padding-block: 9px !important;
+  }
+  /* Hero carousel arrows: 44px hit area. */
+  :root body .main .discovery-home .discovery-hero-controls > button {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+  /* Slide dots: small visual dot centred in a 44px tall hit area. */
+  :root body .main .discovery-home .discovery-hero-controls > div { gap: 0 !important; }
+  :root body .main .discovery-home .discovery-hero-controls > div button {
+    display: grid !important;
+    width: 34px !important;
+    height: 44px !important;
+    min-width: 34px !important;
+    min-height: 44px !important;
+    place-items: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  :root body .main .discovery-home .discovery-hero-controls > div button::before {
+    content: "";
+    display: block;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .56);
+  }
+  :root body .main .discovery-home .discovery-hero-controls > div button.active {
+    width: 34px !important;
+  }
+  :root body .main .discovery-home .discovery-hero-controls > div button.active::before {
+    width: 22px;
+    background: #fff;
+  }
+  /* "View library" / "View all" links in home section headings. */
+  :root body .main .home-page.home-page--minimal .continue-reading-heading > a,
+  :root body .main .home-page.home-page--minimal .trending-see-all,
+  :root body .main .home-page.home-page--minimal .shelf-header .see-all,
+  :root body .main .home-page.home-page--minimal .home-section-heading > a {
+    min-height: 44px !important;
+    padding-block: 8px;
+  }
+  /* Tag chips on story cards: easier to tap without changing the card width. */
+  .main .home-page .home-story-card-slot .book-tag-chip,
+  .main .home-page .book-tag-chip {
+    min-height: 32px !important;
+    padding-block: 6px !important;
+  }
+  /* Mobile drawer rows and icon buttons: 44px targets. */
+  .main .nav-links a,
+  .main .nav-links button {
+    min-height: 44px !important;
+  }
+  .main .nav-links button[aria-label] {
+    min-width: 44px !important;
+  }
+}

@@ -115,7 +115,7 @@ export default function PrivacySettings() {
               Wingsaga uses first-party cookies to keep you signed in. With your consent we
               store your approximate country and reading interests to personalise story
               recommendations. We never store your full IP address.{" "}
-              <Link to="/account/cookies">Cookie policy</Link>
+              <Link to="/cookie-policy">Cookie policy</Link>
             </p>
           </div>
           <div className="ws-privacy-actions">

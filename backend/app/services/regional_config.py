@@ -61,18 +61,20 @@ DEFAULT_COUNTRIES: dict[str, dict[str, Any]] = {
 
 DEFAULT_RANKING_WEIGHTS = {
     # Weights are applied to normalised (0..1) component scores.
-    "personalized": 0.20,
-    "regional": 0.22,
-    "language": 0.12,
+    # Signed-in readers with history must see their own behaviour and favourite
+    # genres lead the feed; country-wide popularity is only a light signal.
+    "personalized": 0.30,
+    "regional": 0.10,
+    "language": 0.08,
     "search": 0.08,
     "engagement": 0.10,
     "freshness": 0.05,
-    "genre": 0.03,
+    "genre": 0.10,
     # TF-IDF cosine neighbours provide item-to-item candidates even before a
     # collaborative model has accumulated enough history to train.
-    "content": 0.12,
+    "content": 0.10,
     # Co-reads in a reader's same-day session produce Apriori-style rules.
-    "session": 0.08,
+    "session": 0.09,
 }
 
 DEFAULT_INTERACTION_WEIGHTS = {
@@ -243,6 +245,22 @@ def sanitize_config(raw: dict[str, Any] | None) -> dict[str, Any]:
     """Merge an incoming admin document with defaults and clamp values."""
     data = _deep_merge(DEFAULT_CONFIG, raw or {})
     data["countries"] = _sanitize_countries(data.get("countries"))
+
+    # Upgrade configs persisted with the old weights where country-wide
+    # popularity outweighed the reader's own behaviour (0.22 vs 0.20, genre
+    # 0.03). Without this a saved admin row would keep overriding the fix.
+    raw_weights = raw.get("ranking_weights") if isinstance(raw, dict) else None
+    if isinstance(raw_weights, dict):
+        try:
+            legacy_weights = (
+                abs(float(raw_weights.get("personalized", -1)) - 0.20) < 1e-6
+                and abs(float(raw_weights.get("regional", -1)) - 0.22) < 1e-6
+                and abs(float(raw_weights.get("genre", -1)) - 0.03) < 1e-6
+            )
+        except (TypeError, ValueError):
+            legacy_weights = False
+        if legacy_weights:
+            data["ranking_weights"] = dict(DEFAULT_RANKING_WEIGHTS)
 
     ranking: dict[str, float] = {}
     for key, default in DEFAULT_RANKING_WEIGHTS.items():

@@ -1848,6 +1848,7 @@ export default function HomePage({ user }) {
               </div>
             )}
           </section>
+          <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_HOME} layoutKey="home-mid" />
           <ContinueReadingShelf books={displayContinueReading} onResume={resumeReading} resumingId={resumingId} resumeMessage={resumeMessage} showEmpty />
           <section className="home-top-genres trending-section full-bleed" aria-labelledby="home-top-genres-title">
             <div className="full-bleed-inner">
