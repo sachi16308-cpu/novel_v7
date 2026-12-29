@@ -1266,6 +1266,12 @@ export default function HomePage({ user }) {
     recordedSearchLanguageRef.current = "";
     setSearchLoading(true);
     setSearchError("");
+    // Drop the previous query's rows so old results never show under a new
+    // query, and start the new results page at the top.
+    setSearchResults(null);
+    setSearchResultsQuery("");
+    setTagResults([]);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     const searchRequest = searchScope === "profile"
       ? searchUsers(query)
       : searchScope === "tag"
@@ -2001,23 +2007,23 @@ export default function HomePage({ user }) {
               }}>{label}</button>
             ))}
           </div>
-          <p className="meta">{searchLoading ? 'Searching…' : searchError ? 'Search unavailable' : searchScope === 'profile' ? `${authorResults.length} people found` : searchScope === 'tag' ? `${tagResults.length} tags found` : `${searchTotal || trending.length} ${Number(searchTotal || trending.length) === 1 ? "story" : "stories"} found`}</p>
+          <p className="meta" role="status">{searchLoading ? 'Searching…' : searchError ? 'Search unavailable' : searchScope === 'profile' ? `${authorResults.length} ${authorResults.length === 1 ? "person" : "people"} found` : searchScope === 'tag' ? `${tagResults.length} ${tagResults.length === 1 ? "tag" : "tags"} found` : `${searchTotal || trending.length} ${Number(searchTotal || trending.length) === 1 ? "story" : "stories"} found`}</p>
           <Link className="btn btn-ghost btn-sm clear-search-link" to="/">Clear search</Link>
         </div>
       ) : null}
 
       {qParam && searchScope === 'profile' ? (
         <section className="home-search-results" aria-label="Author search results">
-          {searchError ? <div className="card-panel search-empty"><h2>Search unavailable</h2><p className="meta">{searchError}</p></div> : authorResults.length ? <div className="author-search-grid">{authorResults.map((author) => {
+          {searchError ? <div className="card-panel search-empty"><h2>Search unavailable</h2><p className="meta">{searchError}</p></div> : searchLoading ? <div className="card-panel search-empty" role="status"><p className="meta">Searching people…</p></div> : authorResults.length ? <div className="author-search-grid">{authorResults.map((author) => {
             const authorName = author.display_name || author.username || 'Author';
             const photo = author.photo_url || author.avatar_url || '';
-            return <Link className="author-search-card" key={author.id} to={`/authors/${author.id}`}><span className="author-search-avatar">{photo ? <img src={resolveAssetUrl(photo)} alt="" /> : authorName.slice(0, 1).toUpperCase()}</span><span className="author-search-copy"><strong>{authorName}</strong><small>{author.username || 'Wingsaga author'}</small>{author.bio ? <span>{author.bio}</span> : null}</span></Link>;
+            return <Link className="author-search-card" key={author.id} to={`/authors/${author.id}`}><span className="author-search-avatar">{photo ? <img src={resolveAssetUrl(photo)} alt="" /> : authorName.slice(0, 1).toUpperCase()}</span><span className="author-search-copy"><strong>{authorName}</strong><small>{author.username ? (String(author.username).startsWith('@') ? author.username : `@${author.username}`) : 'Wingsaga reader'}</small>{author.bio ? <span>{author.bio}</span> : null}</span></Link>;
           })}</div> : <div className="card-panel search-empty"><h2>No people found</h2><p className="meta">Try another author name or username.</p></div>}
         </section>
       ) : null}
       {qParam && searchScope === 'tag' ? (
         <section className="home-search-results" aria-label="Tag search results">
-          {searchError ? <div className="card-panel search-empty"><h2>Search unavailable</h2><p className="meta">{searchError}</p></div> : tagResults.length ? <div className="author-search-grid">{tagResults.map((tag) => { const name = typeof tag === 'string' ? tag : tag?.name; return name ? <Link className="author-search-card" key={name} to={`/tags/${encodeURIComponent(name)}`}><span className="author-search-avatar">#</span><span className="author-search-copy"><strong>#{name.replace(/^#/, '')}</strong><small>{Number(tag.book_count || 0)} {Number(tag.book_count || 0) === 1 ? "story" : "stories"}</small></span></Link> : null; })}</div> : <div className="card-panel search-empty"><h2>No tags found</h2><p className="meta">Try a different tag.</p></div>}
+          {searchError ? <div className="card-panel search-empty"><h2>Search unavailable</h2><p className="meta">{searchError}</p></div> : searchLoading ? <div className="card-panel search-empty" role="status"><p className="meta">Searching tags…</p></div> : tagResults.length ? <div className="author-search-grid">{tagResults.map((tag) => { const name = typeof tag === 'string' ? tag : tag?.name; return name ? <Link className="author-search-card" key={name} to={`/tags/${encodeURIComponent(name)}`}><span className="author-search-avatar">#</span><span className="author-search-copy"><strong>#{name.replace(/^#/, '')}</strong><small>{Number(tag.book_count || 0)} {Number(tag.book_count || 0) === 1 ? "story" : "stories"}</small></span></Link> : null; })}</div> : <div className="card-panel search-empty"><h2>No tags found</h2><p className="meta">Try a different tag.</p></div>}
         </section>
       ) : null}
       {!isFiltered && !qParam ? <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_HOME} layoutKey="home-mid" /> : null}

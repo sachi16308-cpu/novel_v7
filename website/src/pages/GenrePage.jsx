@@ -14,10 +14,7 @@ const TABS = [
   { id: "Trending", icon: "flame" },
   { id: "New", icon: "book" },
   { id: "Most Read", icon: "star" },
-  { id: "Completed", icon: "check" },
 ];
-
-const BASE_LANGUAGES = ["English", "Sinhala", "Japanese"];
 
 const GENRE_BLURBS = {
   romance: "Stories filled with love, relationships, heartbreak and unforgettable moments.",
@@ -108,6 +105,24 @@ function viewsOf(book) {
 function ratingOf(book) {
   const rating = Number(book.rating);
   return Number.isFinite(rating) ? rating : 0;
+}
+
+function reviewCountOf(book) {
+  return Number(book.review_count || book.reviews_count || book.rating_count || 0) || 0;
+}
+
+// Trending blends reads, likes, rating confidence and recency. A new story with
+// a single 5-star rating must not outrank a story with thousands of reads.
+function trendingScore(book) {
+  const views = viewsOf(book);
+  const likes = Number(book.likes_count || book.likes || 0) || 0;
+  const rating = ratingOf(book);
+  const reviews = reviewCountOf(book);
+  const ratingConfidence = reviews > 0 ? rating * Math.log10(reviews + 1) : 0;
+  const updated = updatedTimestamp(book);
+  const ageDays = updated ? Math.max(0, (Date.now() - updated) / 86400000) : 365;
+  const recency = 1 + 0.5 * Math.exp(-ageDays / 30);
+  return (Math.log10(views + 1) * 30 + Math.log10(likes + 1) * 12 + ratingConfidence * 4) * recency;
 }
 
 function storyLanguage(book) {
@@ -228,18 +243,23 @@ function FilterGroup({ title, options, value, onChange }) {
     <div className="genre-hub-filter-group" role="group" aria-label={title}>
       <h3 className="genre-hub-filter-title">{title}</h3>
       <div className="genre-hub-filter-options">
-        {options.map((option) => (
-          <label key={option} className={`genre-hub-check${value === option ? " is-checked" : ""}`}>
-            <input
-              type="radio"
-              name={`genre-filter-${title.toLowerCase()}`}
-              value={option}
-              checked={value === option}
-              onChange={() => onChange(option)}
-            />
-            <span>{option}</span>
-          </label>
-        ))}
+        {options.map((option) => {
+          const optionValue = typeof option === "string" ? option : option.value;
+          const optionLabel = typeof option === "string" ? option : option.label;
+          const optionCount = typeof option === "string" ? null : option.count;
+          return (
+            <label key={optionValue} className={`genre-hub-check${value === optionValue ? " is-checked" : ""}`}>
+              <input
+                type="radio"
+                name={`genre-filter-${title.toLowerCase()}`}
+                value={optionValue}
+                checked={value === optionValue}
+                onChange={() => onChange(optionValue)}
+              />
+              <span>{optionLabel}{optionCount != null ? <small> ({optionCount})</small> : null}</span>
+            </label>
+          );
+        })}
       </div>
     </div>
   );
@@ -268,6 +288,7 @@ export default function GenrePage() {
   const [status, setStatus] = useState("All");
   const [type, setType] = useState("All");
   const [language, setLanguage] = useState("All");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [retry, setRetry] = useState(0);
   const loadMoreRef = useRef(null);
@@ -328,8 +349,37 @@ export default function GenrePage() {
   }, [books, label]);
 
   const languageOptions = useMemo(() => {
-    const found = [...new Set(genreBooks.map(storyLanguage))];
-    return ["All", ...BASE_LANGUAGES, ...found.filter((name) => !BASE_LANGUAGES.includes(name))];
+    const counts = new Map();
+    genreBooks.forEach((book) => {
+      const name = storyLanguage(book);
+      counts.set(name, (counts.get(name) || 0) + 1);
+    });
+    return [
+      { value: "All", label: "All languages", count: genreBooks.length },
+      ...[...counts.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .map(([name, count]) => ({ value: name, label: name, count })),
+    ];
+  }, [genreBooks]);
+
+  const statusOptions = useMemo(() => {
+    const completed = genreBooks.filter(isCompleted).length;
+    const ongoing = genreBooks.length - completed;
+    return [
+      { value: "All", label: "All", count: genreBooks.length },
+      ...(ongoing > 0 ? [{ value: "Ongoing", label: "Ongoing", count: ongoing }] : []),
+      ...(completed > 0 ? [{ value: "Completed", label: "Completed", count: completed }] : []),
+    ];
+  }, [genreBooks]);
+
+  const typeOptions = useMemo(() => {
+    const short = genreBooks.filter((book) => storyLength(book) === "Short Stories").length;
+    const long = genreBooks.length - short;
+    return [
+      { value: "All", label: "All", count: genreBooks.length },
+      ...(short > 0 ? [{ value: "Short Stories", label: "Short Stories", count: short }] : []),
+      ...(long > 0 ? [{ value: "Long Stories", label: "Long Stories", count: long }] : []),
+    ];
   }, [genreBooks]);
 
   const filteredBooks = useMemo(() => {
@@ -341,23 +391,15 @@ export default function GenrePage() {
       return true;
     });
 
-    if (sort === "Completed") {
-      result = result.filter(isCompleted);
-    }
-
     if (sort === "New") {
       result = [...result].sort((a, b) => (
         updatedTimestamp(b) - updatedTimestamp(a)
         || Number(b.id || 0) - Number(a.id || 0)
       ));
     } else if (sort === "Most Read") {
-      result = [...result].sort((a, b) => viewsOf(b) - viewsOf(a));
+      result = [...result].sort((a, b) => viewsOf(b) - viewsOf(a) || trendingScore(b) - trendingScore(a));
     } else {
-      result = [...result].sort((a, b) => (
-        ratingOf(b) - ratingOf(a)
-        || Number(b.likes_count || b.likes || 0) - Number(a.likes_count || a.likes || 0)
-        || viewsOf(b) - viewsOf(a)
-      ));
+      result = [...result].sort((a, b) => trendingScore(b) - trendingScore(a) || viewsOf(b) - viewsOf(a));
     }
     return result;
   }, [genreBooks, language, sort, status, type]);
@@ -437,7 +479,11 @@ export default function GenrePage() {
             Genres
           </Link>
           <h1 className="genre-hub-title">
-            <svg className="genre-hub-title-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7.7 4.5 4.5 0 0 1 19.5 11c0 5.4-7.5 10-7.5 10z" /></svg>
+            <svg className="genre-hub-title-icon" aria-hidden="true" viewBox="0 0 24 24">
+              {label.toLocaleLowerCase() === "romance"
+                ? <path d="M12 21s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7.7 4.5 4.5 0 0 1 19.5 11c0 5.4-7.5 10-7.5 10z" />
+                : <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z" />}
+            </svg>
             {label}
           </h1>
           <p className="genre-hub-blurb">{blurb}</p>
@@ -457,7 +503,7 @@ export default function GenrePage() {
               </span>
               <span className="genre-hub-stat-copy">
                 <b>{loading ? "—" : displayCount(totalReaders) || "0"}</b>
-                <small>Readers</small>
+                <small>Reads</small>
               </span>
             </li>
             <li>
@@ -476,6 +522,16 @@ export default function GenrePage() {
 
       <div className="genre-hub-wrap">
         <div className="genre-hub-toolbar">
+          <button
+            type="button"
+            className={`genre-hub-filter-toggle${filtersOpen ? " is-open" : ""}`}
+            aria-expanded={filtersOpen}
+            aria-controls="genre-filters-panel"
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><path strokeLinecap="round" strokeLinejoin="round" d="M3 5h18l-7 8v6l-4 2v-8z" /></svg>
+            {filtersOpen ? "Close filters" : hasFilters ? `Filters (${[status !== "All", type !== "All", language !== "All"].filter(Boolean).length})` : "Filters"}
+          </button>
           <div className="genre-hub-tabs" role="tablist" aria-label={`${label} story lists`}>
             {TABS.map((tab) => (
               <button
@@ -495,7 +551,7 @@ export default function GenrePage() {
         </div>
 
         <div className="genre-hub-layout">
-          <aside className="genre-hub-filters" aria-label={`Filter ${label} stories`}>
+          <aside id="genre-filters-panel" className={`genre-hub-filters${filtersOpen ? " is-open" : ""}`} aria-label={`Filter ${label} stories`}>
             <h2 className="genre-hub-filters-title">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"><path strokeLinecap="round" strokeLinejoin="round" d="M3 5h18l-7 8v6l-4 2v-8z" /></svg>
               Filters
@@ -503,13 +559,13 @@ export default function GenrePage() {
 
             <FilterGroup
               title="Status"
-              options={["All", "Ongoing", "Completed"]}
+              options={statusOptions}
               value={status}
               onChange={setStatus}
             />
             <FilterGroup
               title="Type"
-              options={["All", "Short Stories", "Long Stories"]}
+              options={typeOptions}
               value={type}
               onChange={setType}
             />
@@ -595,8 +651,8 @@ export default function GenrePage() {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.5C10.5 5 8.4 4.4 5 4.4v13.2c3.4 0 5.5.6 7 2.1 1.5-1.5 3.6-2.1 7-2.1V4.4c-3.4 0-5.5.6-7 2.1zM12 6.5v13.2" /></svg>
           </span>
           <div className="genre-hub-discover-copy">
-            <h2>Discover more {label} stories</h2>
-            <p>Let your heart be part of a beautiful story…</p>
+            <h2>{`Discover more ${label} stories`}</h2>
+            <p>{label.toLocaleLowerCase() === "romance" ? "Let your heart be part of a beautiful story…" : "Find your next favourite story — new voices, bold worlds and unforgettable moments."}</p>
           </div>
           <button type="button" className="genre-hub-discover-cta" onClick={exploreAll}>
             Explore all {label} stories

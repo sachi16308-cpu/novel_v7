@@ -57,7 +57,7 @@ function ReviewCard({ review, index, onShare }) {
   useEffect(() => setAvatarFailed(false), [avatar]);
 
   return (
-    <li className="story-review-card">
+    <li className={`story-review-card${comment.trim() ? "" : " is-rating-only"}`}>
       <article aria-label={`Review by ${reviewer}`}>
         <header className="story-review-card-header">
           <div className="story-review-reviewer">
@@ -112,7 +112,7 @@ function ReviewCard({ review, index, onShare }) {
             ) : null}
           </div>
         ) : (
-          <p className="story-review-no-text">A rating from this reader, with no written note.</p>
+          <p className="story-review-no-text">Rated this story without a written review.</p>
         )}
         {[
           ["Plot", review.plot_rating],
@@ -371,8 +371,8 @@ export default function ReviewsPage({ user }) {
                     <span className="story-review-rating-copy">{reviews.length.toLocaleString()} {reviews.length === 1 ? "review" : "reviews"}</span>
                   </div>
                   <div className="story-review-hero-stats">
-                    <span><strong>{readerCount.toLocaleString()}</strong> reads</span>
-                    <span><strong>{reviews.length.toLocaleString()}</strong> reader notes</span>
+                    <span><strong>{readerCount.toLocaleString()}</strong> {readerCount === 1 ? "read" : "reads"}</span>
+                    <span><strong>{reviews.length.toLocaleString()}</strong> {reviews.length === 1 ? "review" : "reviews"}</span>
                   </div>
                   <div className="story-review-hero-actions">
                     <Link className="story-review-button story-review-button--primary" to={`/stories/${id}`}>Read now <span aria-hidden="true">→</span></Link>
@@ -393,12 +393,12 @@ export default function ReviewsPage({ user }) {
               <div className="story-review-analytics-intro">
                 <span className="story-review-section-kicker">COMMUNITY PULSE</span>
                 <h2 id="review-insights-title">Reader insights</h2>
-                <p>Ratings and review notes shared by Wingsaga readers.</p>
+                <p>Ratings and reviews shared by Wingsaga readers.</p>
               </div>
               <div className="story-review-average-panel">
                 <strong>{average ? average.toFixed(1) : "—"}</strong>
                 <span className="story-review-average-stars" aria-hidden="true">{"★".repeat(Math.round(average))}<i>{"★".repeat(5 - Math.round(average))}</i></span>
-                <small>{ratedReviews.length.toLocaleString()} ratings</small>
+                <small>{ratedReviews.length.toLocaleString()} {ratedReviews.length === 1 ? "rating" : "ratings"}</small>
               </div>
               <div className="story-review-distribution" role="list" aria-label="Rating distribution">
                 {[5, 4, 3, 2, 1].map((rating) => {
@@ -421,14 +421,14 @@ export default function ReviewsPage({ user }) {
                 <span>4+ star ratings</span>
                 <small>Share of reader ratings at 4 stars and above</small>
               </div>
-              <p className="story-review-analytics-note">Insights reflect the {ratedReviews.length.toLocaleString()} ratings shown for this story.</p>
+              <p className="story-review-analytics-note">Insights reflect the {ratedReviews.length.toLocaleString()} {ratedReviews.length === 1 ? "rating" : "ratings"} shown for this story.</p>
             </section>
 
             <section className="story-review-list-section" aria-labelledby="story-reviews-heading">
               <div className="story-review-list-heading">
                 <div>
                   <span className="story-review-section-kicker">FROM THE COMMUNITY</span>
-                  <h2 id="story-reviews-heading">Reader reviews <span>{reviews.length}</span></h2>
+                  <h2 id="story-reviews-heading">Reader {reviews.length === 1 ? "review" : "reviews"} <span> ({reviews.length})</span></h2>
                   <p>Thoughts, ratings, and favorite details from readers.</p>
                 </div>
                 <div className="story-review-list-controls">

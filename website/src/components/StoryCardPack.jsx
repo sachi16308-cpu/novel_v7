@@ -14,7 +14,7 @@ function genreOf(book) {
 
 function viewsOf(book) {
   const views = Number(book.view_count || book.read_count || book.reads || 0);
-  return views ? `${views.toLocaleString()} ${views === 1 ? "view" : "views"}` : "New";
+  return `${views.toLocaleString()} ${views === 1 ? "view" : "views"}`;
 }
 
 function statusOf(book) {

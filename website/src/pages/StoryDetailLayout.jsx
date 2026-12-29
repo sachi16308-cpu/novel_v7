@@ -74,12 +74,19 @@ export default function StoryDetailLayout({
       url: storyUrl,
     },
   });
-  const hashtags = [...new Set(
-    (Array.isArray(book.tags) ? book.tags : Array.isArray(book.hashtags) ? book.hashtags : [])
-      .map((tag) => typeof tag === "string" ? tag : tag?.name || tag?.tag || "")
-      .map((tag) => String(tag).trim().replace(/^#/, ""))
-      .filter(Boolean),
-  )].slice(0, 3);
+  const genreKeys = new Set(genres.map((genre) => String(genre).trim().toLowerCase()));
+  const seenTags = new Set();
+  const hashtags = (Array.isArray(book.tags) ? book.tags : Array.isArray(book.hashtags) ? book.hashtags : [])
+    .map((tag) => typeof tag === "string" ? tag : tag?.name || tag?.tag || "")
+    .map((tag) => String(tag).trim().replace(/^#/, ""))
+    .filter((tag) => {
+      if (!tag) return false;
+      const key = tag.toLowerCase();
+      if (genreKeys.has(key) || seenTags.has(key)) return false;
+      seenTags.add(key);
+      return true;
+    })
+    .slice(0, 3);
   const orderedChapters = [...chapters].sort((a, b) => {
     const delta = Number(a.chapter_number || 0) - Number(b.chapter_number || 0);
     return chapterOrder === "oldest" ? delta : -delta;
@@ -104,11 +111,12 @@ export default function StoryDetailLayout({
   const resumeParagraph = resumeParagraphCount
     ? Math.min(savedParagraph, resumeParagraphCount - 1)
     : savedParagraph;
-  const averageRating = reviews.length
-    ? reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / reviews.length
+  const ratedReviews = reviews.filter((review) => Number(review.rating) > 0);
+  const averageRating = ratedReviews.length
+    ? ratedReviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / ratedReviews.length
     : 0;
   const rawRating = Number(book.rating);
-  const rating = rawRating > 0 ? rawRating.toFixed(1) : averageRating ? averageRating.toFixed(1) : "—";
+  const rating = rawRating > 0 ? rawRating.toFixed(1) : averageRating ? averageRating.toFixed(1) : null;
   const reviewCount = Number(book.review_count || book.reviews_count || reviews.length);
   const reads = Number(book.view_count || book.read_count || book.reads || 0);
   const likes = Number(book.likes_count || book.likes || 0);
@@ -143,16 +151,16 @@ export default function StoryDetailLayout({
             
             <div className="story-detail-tags">
               {genres.map((genre) => <Link key={`genre-${genre}`} to={"/genres/" + encodeURIComponent(genre)}>{genre}</Link>)}
-              {hashtags.map((tag) => <Link className="story-detail-hashtag" key={`tag-${tag}`} to={"/tags/" + encodeURIComponent(tag)}>#{tag}</Link>)}
-              {storyLanguage(book) ? <span className="story-detail-language">{storyLanguage(book)}</span> : null}
-              {book.audience ? <span>{book.audience}</span> : null}
+              {hashtags.map((tag) => <Link className="story-detail-hashtag" key={`tag-${tag}`} to={"/tags/" + encodeURIComponent(tag)}>{`#${tag}`}</Link>)}
+              {storyLanguage(book) ? <span className="story-detail-language story-detail-meta">{storyLanguage(book)}</span> : null}
+              {book.audience ? <span className="story-detail-audience story-detail-meta">{book.audience}</span> : null}
             </div>
             <div className="story-detail-stats" aria-label="Story statistics">
-              <span><strong>{rating}</strong><small>Rating</small></span>
+              <span><strong>{rating || "—"}</strong><small>Rating</small></span>
               <span><strong>{reads.toLocaleString()}</strong><small>Reads</small></span>
               <span><strong>{likes.toLocaleString()}</strong><small>Likes</small></span>
-              <span><strong>{chapters.length}</strong><small>Chapters</small></span>
-              <span><strong>{reviewCount.toLocaleString()}</strong><small>Reviews</small></span>
+              <span><strong>{chapters.length}</strong><small>{chapters.length === 1 ? "Chapter" : "Chapters"}</small></span>
+              <span><strong>{reviewCount.toLocaleString()}</strong><small>{reviewCount === 1 ? "Review" : "Reviews"}</small></span>
             </div>
           </div>
           <div className="story-detail-actions">
@@ -196,7 +204,6 @@ export default function StoryDetailLayout({
                 <Link className="list-create" to="/library" onClick={onToggleList}>Manage my library <span aria-hidden="true">↗</span></Link>
               </div> : null}
             </div>
-            <Link className="story-detail-review-link" to={"/stories/" + id + "/review"}>Write a review</Link>
             <button type="button" className="story-detail-share" onClick={onShareStory}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path strokeLinecap="round" strokeLinejoin="round" d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/></svg> Share story <span aria-hidden="true">↗</span></button>
             {isOwner ? <div className="story-owner-tools" aria-label="Author story controls">
               <span>AUTHOR CONTROLS</span>
@@ -213,7 +220,7 @@ export default function StoryDetailLayout({
           <section className="story-detail-card story-detail-summary">
             <div className="story-detail-card-heading">
               <div><span className="story-detail-eyebrow">THE STORY</span><h2>About this story</h2></div>
-              <span className="story-detail-rating">★ {rating}</span>
+              <span className="story-detail-rating">{rating ? `★ ${rating}` : "Not yet rated"}</span>
             </div>
             <p>{displayedAbout}</p>
             {hasLongAbout ? <button type="button" className="story-detail-show-more" onClick={() => setAboutExpanded((value) => !value)}>{aboutExpanded ? "Show less" : "See more"}</button> : null}
@@ -227,7 +234,7 @@ export default function StoryDetailLayout({
 
           <section className="story-detail-card story-detail-chapters" aria-labelledby="story-chapters-heading">
             <div className="story-detail-card-heading">
-              <div><span className="story-detail-eyebrow">START READING</span><h2 id="story-chapters-heading">Chapters <span>({chapters.length})</span></h2></div>
+              <div><span className="story-detail-eyebrow">START READING</span><h2 id="story-chapters-heading">{chapters.length === 1 ? "Chapter" : "Chapters"} <span> ({chapters.length})</span></h2></div>
               {chapters.length ? <label className="story-detail-sort">Sort <select value={chapterOrder} onChange={(event) => onChapterOrder(event.target.value)}><option value="oldest">First to last</option><option value="latest">Latest first</option></select></label> : null}
             </div>
             {orderedChapters.length ? (
@@ -237,12 +244,14 @@ export default function StoryDetailLayout({
                 const number = chapter.chapter_number ?? originalIndex + 1;
                 const words = chapterWords(chapter);
                 const chapterDate = formatDate(chapter.updated_at || chapter.published_at || chapter.created_at);
-                const title = chapter.title || "Chapter " + number;
+                const rawTitle = String(chapter.title || "").trim();
+                const title = rawTitle.replace(new RegExp(`^chapter\\s*${number}\\s*[—:-]?\\s*`, "i"), "").trim();
+                const chapterLabel = `Chapter ${number}${isOwner && chapter.submission_status ? ` · ${chapter.submission_status}` : ""}`;
                 return <li key={chapter.id} className={locked ? "is-locked" : ""}>
                   {locked
-                    ? <Link className="story-detail-chapter-row story-detail-chapter-row--locked" to="/login" state={{ returnTo: `/stories/${id}/chapters/${chapter.id}` }}><span className="story-detail-chapter-number" aria-hidden="true">🔒</span><span className="story-detail-chapter-copy"><small>Chapter {number}</small><strong>{title}</strong></span><span className="story-detail-chapter-meta">{chapterDate}<small>{words ? words.toLocaleString() + " words" : ""}</small></span><span className="story-detail-chapter-state">Sign in to read</span></Link>
+                    ? <Link className="story-detail-chapter-row story-detail-chapter-row--locked" to="/login" state={{ returnTo: `/stories/${id}/chapters/${chapter.id}` }}><span className="story-detail-chapter-number" aria-hidden="true">🔒</span><span className="story-detail-chapter-copy"><small>{chapterLabel}</small>{title ? <strong>{title}</strong> : null}</span><span className="story-detail-chapter-meta">{chapterDate}<small>{words ? words.toLocaleString() + " words" : ""}</small></span><span className="story-detail-chapter-state">Sign in to read</span></Link>
                   : <div className="story-detail-chapter-owner-row">
-                    <Link className="story-detail-chapter-row" to={"/stories/" + id + "/chapters/" + chapter.id}><span className="story-detail-chapter-number">{number}</span><span className="story-detail-chapter-copy"><small>Chapter {number}{isOwner && chapter.submission_status ? ` · ${chapter.submission_status}` : ""}</small><strong>{title}</strong></span><span className="story-detail-chapter-meta">{chapterDate}<small>{words ? words.toLocaleString() + " words" : ""}</small></span><span className="story-detail-chapter-arrow" aria-hidden="true">→</span></Link>
+                    <Link className="story-detail-chapter-row" to={"/stories/" + id + "/chapters/" + chapter.id}><span className="story-detail-chapter-number">{number}</span><span className="story-detail-chapter-copy"><small>{chapterLabel}</small>{title ? <strong>{title}</strong> : null}</span><span className="story-detail-chapter-meta">{chapterDate}<small>{words ? words.toLocaleString() + " words" : ""}</small></span><span className="story-detail-chapter-arrow" aria-hidden="true">→</span></Link>
                     {isOwner ? <div className="story-detail-chapter-owner-actions"><Link to={`/write/${id}?chapter=${chapter.id}`}>Edit</Link></div> : null}
                   </div>}
                 </li>;
@@ -253,7 +262,7 @@ export default function StoryDetailLayout({
 
           <section className="story-detail-card story-detail-reviews" aria-labelledby="story-reviews-heading">
             <div className="story-detail-card-heading">
-              <div><span className="story-detail-eyebrow">READER NOTES</span><h2 id="story-reviews-heading">Reviews <span>({reviewCount})</span></h2></div>
+              <div><span className="story-detail-eyebrow">READER REVIEWS</span><h2 id="story-reviews-heading">{reviewCount === 1 ? "Review" : "Reviews"} <span> ({reviewCount})</span></h2></div>
               <div className="story-detail-review-links">
                 {reviewCount > 0 ? <Link to={"/stories/" + id + "/reviews"}>View all</Link> : null}
                 <Link to={"/stories/" + id + "/review"}>Write a review <span aria-hidden="true">→</span></Link>
@@ -275,11 +284,11 @@ export default function StoryDetailLayout({
             <span className="story-detail-eyebrow">MEET THE AUTHOR</span>
             <div className="story-detail-author-profile"><span className="story-detail-author-avatar">{(book.author || "A").slice(0, 1).toUpperCase()}</span><div><strong>{book.author || "Unknown author"}</strong><small>Storyteller</small></div></div>
             <p>Explore more stories and updates from this author.</p>
-            <div className="story-detail-author-actions"><button type="button" onClick={onFollow}>{following ? "Following" : "Follow author"}</button>{(book.author_id || book.user_id) ? <Link to={"/authors/" + (book.author_id || book.user_id)}>View profile</Link> : null}</div>
+            <div className="story-detail-author-actions">{(book.author_id || book.user_id) ? <Link to={"/authors/" + (book.author_id || book.user_id)}>View profile</Link> : null}</div>
           </section>
           <section className="story-detail-card story-detail-quick-facts">
             <span className="story-detail-eyebrow">STORY DETAILS</span><h2>At a glance</h2>
-            <dl><div><dt>Estimated reading time</dt><dd>{totalWords ? Math.max(1, Math.ceil(totalWords / 250)) + " min" : "—"}</dd></div><div><dt>Chapters</dt><dd>{chapters.length}</dd></div><div><dt>Reads</dt><dd>{reads.toLocaleString()}</dd></div><div><dt>Likes</dt><dd>{likes.toLocaleString()}</dd></div></dl>
+            <dl><div><dt>Estimated reading time</dt><dd>{totalWords ? Math.max(1, Math.ceil(totalWords / 250)) + " min" : "—"}</dd></div><div><dt>Status</dt><dd>{status}</dd></div><div><dt>Language</dt><dd>{storyLanguage(book) || "Not specified"}</dd></div></dl>
             <button type="button" className="story-detail-report" onClick={onOpenReport}>Report this story</button>
           </section>
         </aside>

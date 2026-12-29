@@ -2877,30 +2877,36 @@ def search_users(
     q_raw = (query or "").strip()
     params: list[Any] = []
     query_filter = ""
+    order_by = "id DESC"
     if q_raw:
         like = "%" + q_raw + "%"
         query_filter = """
             AND (COALESCE(display_name, '') LIKE %s
-                 OR COALESCE(username, '') LIKE %s)
+                 OR COALESCE(username, '') LIKE %s
+                 OR COALESCE(email, '') LIKE %s)
         """
-        params.extend((like, like))
+        params.extend((like, like, like))
+        order_by = """
+            CASE
+                WHEN LOWER(TRIM(COALESCE(username, '')))=%s OR LOWER(TRIM(COALESCE(display_name, '')))=%s THEN 0
+                WHEN LOWER(COALESCE(username, '')) LIKE %s OR LOWER(COALESCE(display_name, '')) LIKE %s THEN 1
+                ELSE 2
+            END,
+            COALESCE(followers_count, 0) DESC, id DESC
+        """
+        q_low = q_raw.lower()
+        params.extend((q_low, q_low, q_low + "%", q_low + "%"))
     params.append(limit)
     rows = fetch_all(
         f"""
         SELECT id, username, display_name, photo_url, cover_url, bio
         FROM app_users
-        WHERE COALESCE(is_deactivated,0)=0 AND (
-            COALESCE(is_author, 0)=1
-            OR EXISTS (
-                SELECT 1 FROM books b
-                WHERE b.user_id=app_users.id
-                  AND LOWER(TRIM(COALESCE(b.status_text, ''))) NOT LIKE 'draft%%'
-                  AND LOWER(TRIM(COALESCE(b.status_text, ''))) NOT LIKE 'unpublish%%'
-                  AND LOWER(TRIM(COALESCE(b.status_text, ''))) NOT IN ('private', 'unlisted', '')
-            )
-        )
+        WHERE COALESCE(is_deactivated,0)=0
+          AND COALESCE(is_deleted,0)=0
+          AND COALESCE(is_banned,0)=0
+          AND LOWER(COALESCE(email, '')) NOT LIKE '%%@novel.app'
         {query_filter}
-        ORDER BY id DESC
+        ORDER BY {order_by}
         LIMIT %s
         """,
         tuple(params),
@@ -8381,7 +8387,8 @@ def list_tags(q: str | None = None):
         LOGGER.warning("list_tags auto-seed: %s", _seed_exc)
 
     if q:
-        like = f"%{q.strip().lstrip('#')}%"
+        clean_q = q.strip().lstrip("#")
+        like = f"%{clean_q}%"
         rows = fetch_all(
             """
             SELECT t.id, t.name, t.description, t.cover_path,
@@ -8402,9 +8409,13 @@ def list_tags(q: str | None = None):
                    (SELECT COUNT(*) FROM tag_follows tf WHERE tf.tag_id = t.id) AS followers_count
             FROM tags t
             WHERE t.name LIKE %s
-            ORDER BY t.name LIMIT 20
+            HAVING book_count > 0
+            ORDER BY (LOWER(t.name)=LOWER(%s)) DESC,
+                     (LOWER(t.name) LIKE %s) DESC,
+                     book_count DESC, t.name
+            LIMIT 20
             """,
-            (like,),
+            (like, clean_q, f"{clean_q.lower()}%"),
         )
     else:
         rows = fetch_all(

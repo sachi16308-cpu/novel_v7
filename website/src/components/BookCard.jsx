@@ -85,11 +85,17 @@ export default function BookCard({
             )}
           </div>
         )}
-        {showRating && rating != null && !Number.isNaN(Number(rating)) ? (
-          <span className="book-rating-badge" aria-label={`Rating ${rating}`}>
-            <span className="rating-star" aria-hidden="true">★</span>
-            <span className="rating-num">{rating}</span>
-          </span>
+        {showRating ? (
+          rating != null && !Number.isNaN(Number(rating)) ? (
+            <span className="book-rating-badge" aria-label={`Rating ${rating} out of 5`}>
+              <span className="rating-star" aria-hidden="true">★</span>
+              <span className="rating-num">{rating}</span>
+            </span>
+          ) : (
+            <span className="book-rating-badge book-rating-badge--new" aria-label="Not yet rated">
+              <span className="rating-num">New</span>
+            </span>
+          )
         ) : null}
         {immersive && tag ? <span className="book-cover-genre-badge">{tag}</span> : null}
         {coverOverlay}
@@ -102,7 +108,7 @@ export default function BookCard({
           <div className="book-card-stats">
             <span aria-label={`${reads.toLocaleString()} ${inkittStyle ? "views" : "reads"}`}>
               <svg className="book-view-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5C7 5 2.7 8.1 1 12c1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7Zm0 11.5A4.5 4.5 0 1 1 16.5 12 4.5 4.5 0 0 1 12 16.5Zm0-2.2A2.3 2.3 0 1 0 9.7 12 2.3 2.3 0 0 0 12 14.3Z" /></svg>
-              {reads ? `${reads.toLocaleString()}${inkittStyle ? " views" : ""}` : "New"}
+              {reads ? `${reads.toLocaleString()}${inkittStyle ? " views" : ""}` : `0${inkittStyle ? " views" : " reads"}`}
             </span>
           </div>
           <div className="book-card-badges">

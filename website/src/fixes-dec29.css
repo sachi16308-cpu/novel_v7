@@ -1,0 +1,436 @@
+/* =====================================================================
+   Dec 29 review fixes: story/reviews, genre, profile, search, footer
+   ===================================================================== */
+
+/* Opaque sticky header so scrolled text never shows through. */
+.site-header.site-header--pro:not(.site-header--guest-landing),
+.site-header.site-header--home:not(.site-header--guest-landing) {
+  background: var(--site-bg, #fff) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.nav-open { overflow: hidden !important; }
+html:has(body.nav-open) { overflow: hidden !important; }
+
+/* Mobile header search button + drawer search on top. */
+.header-mobile-search { display: none; }
+@media (max-width: 960px) {
+  .site-header .header-mobile-search {
+    display: grid !important;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--site-ink, #202020);
+    cursor: pointer;
+  }
+  .site-header .header-mobile-search svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .site-header .nav-links.open .nav-search.mobile-only {
+    order: -1;
+    position: relative;
+    z-index: 40;
+    overflow: visible !important;
+    margin-bottom: 6px !important;
+  }
+  .site-header .nav-links.open :is(.mobile-nav-appearance, .nav-auth, .mobile-nav-write, .nav-links > a, .nav-genres-dropdown) {
+    position: relative;
+    z-index: 1;
+  }
+  /* Inline suggestions inside the scrolling drawer: never behind cards or clipped. */
+  .site-header .nav-links .search-history-menu {
+    position: static !important;
+    z-index: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin-top: 6px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .14) !important;
+  }
+  .site-header .nav-links .nav-search.mobile-only { overflow: visible !important; }
+}
+.search-history-field .search-clear-btn {
+  position: absolute;
+  z-index: 6;
+  top: 50%;
+  right: 2px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--site-muted, #667);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.search-history-field input { padding-right: 34px !important; }
+.search-history-field input::-webkit-search-cancel-button { display: none; }
+
+/* ----- Story details + Reviews page ----- */
+.story-detail-avatar,
+.story-detail-author-avatar,
+.story-review-avatar,
+.profile-avatar-lg {
+  aspect-ratio: 1 / 1 !important;
+  flex: 0 0 auto !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+}
+.story-detail-avatar { width: 34px !important; height: 34px !important; min-height: 34px !important; max-height: 34px !important; line-height: 1 !important; }
+.story-detail-author-avatar { width: 44px !important; height: 44px !important; min-height: 44px !important; max-height: 44px !important; line-height: 1 !important; }
+.story-review-avatar { width: 42px !important; height: 42px !important; min-height: 42px !important; max-height: 42px !important; }
+@media (max-width: 767px) {
+  .story-detail-avatar { width: 32px !important; height: 32px !important; min-height: 32px !important; max-height: 32px !important; }
+}
+.story-detail-author-row { flex-wrap: wrap; }
+.story-detail-follow {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: 999px !important;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.story-detail-tags > .story-detail-meta {
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, .82) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, .82) !important;
+  font-size: .78rem;
+  font-weight: 500;
+}
+.story-detail-tags > .story-detail-meta::before {
+  margin-right: 6px;
+  content: "·";
+  opacity: .65;
+}
+.story-detail-actions { min-width: 0; max-width: 100%; }
+.story-detail-actions > * { max-width: 100%; }
+.story-detail-card-heading h2 > span,
+.story-review-list-heading h2 > span { margin-left: 4px; }
+.story-detail-chapter-copy:not(:has(strong)) > small {
+  color: #eef5ef !important;
+  font-size: .82rem !important;
+  font-weight: 650 !important;
+  letter-spacing: 0;
+}
+
+/* "Stories you may like": fills the row on desktop, fades at the edge on mobile. */
+.story-detail-recommendations {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+.story-detail-recommendation-heading { flex-wrap: wrap; gap: 10px; }
+:root body .main .story-detail-recommendations > .story-detail-recommendation-heading > a,
+:root body .main .story-review-recommendations .story-review-recommendations-heading > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #145A43 !important;
+  border-radius: 999px !important;
+  background: #145A43 !important;
+  background-image: none !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  font-size: .78rem;
+  font-weight: 700;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+.story-detail-recommendation-grid {
+  display: flex !important;
+  box-sizing: border-box;
+  grid-template-columns: none !important;
+  grid-auto-flow: unset !important;
+  gap: 12px !important;
+  width: 100%;
+  overflow-x: auto;
+  padding: 4px 8px 12px 2px !important;
+  scroll-snap-type: x proximity;
+}
+.story-detail-recommendation-grid > .book-card {
+  flex: 1 1 160px;
+  min-width: 140px;
+  max-width: 240px;
+  scroll-snap-align: start;
+}
+@media (max-width: 767px) {
+  .story-detail-hero-inner,
+  .story-detail-content,
+  .story-detail-main,
+  .story-detail-sidebar { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .story-detail-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .story-detail-actions > a,
+  .story-detail-actions > button,
+  .story-detail-actions .story-detail-list-wrap { max-width: 100%; flex: 1 1 auto; min-width: 0; }
+  .story-detail-actions .story-detail-read { flex-basis: 100%; }
+  .story-detail-recommendations { padding-inline: 0 !important; }
+  .story-detail-recommendation-grid {
+    padding-right: 24px !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 86%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 86%, transparent 100%);
+  }
+  .story-detail-recommendation-grid > .book-card { flex: 0 0 42vw; min-width: 132px; max-width: 190px; }
+}
+
+.story-reviews-content .story-review-list-heading h2,
+.story-reviews-content .story-review-recommendations-heading h2 {
+  color: #14231d !important;
+  -webkit-text-fill-color: #14231d !important;
+}
+.story-reviews-content .story-review-list-heading p,
+.story-reviews-content .story-review-recommendations-heading p {
+  color: #4b5b52 !important;
+  -webkit-text-fill-color: #4b5b52 !important;
+}
+.story-reviews-content .story-review-list-heading h2 > span {
+  border-color: rgba(20, 35, 29, .22) !important;
+  color: #14231d !important;
+  -webkit-text-fill-color: #14231d !important;
+}
+.story-review-card { padding: 16px 16px 12px !important; border-radius: 14px !important; }
+.story-review-card.is-rating-only { padding: 14px 16px !important; }
+.story-review-card.is-rating-only .story-review-card-footer { margin-top: 10px; padding-top: 8px; }
+.story-review-card.is-rating-only .story-review-card-footer > span { display: none !important; }
+.story-review-card.is-rating-only .story-review-body { margin-top: 4px; }
+.story-review-no-text { margin: 0; color: #9eb1a4; font-size: .82rem; }
+.story-review-hero-actions > * { max-width: 100%; }
+@media (max-width: 767px) {
+  .story-review-hero-inner,
+  .story-review-showcase,
+  .story-review-story-info { min-width: 0; max-width: 100%; }
+  .story-review-hero-actions { width: 100%; margin-left: 0 !important; }
+  .story-review-hero-actions > * { flex: 1 1 auto; min-width: 0; justify-content: center; text-align: center; }
+  .story-review-list-controls { width: 100%; justify-content: flex-start; }
+  .story-review-list-controls select { flex: 1 1 auto; min-width: 0; }
+  .story-review-write-link { max-width: 100%; }
+  .story-review-list-heading,
+  .story-review-recommendations-heading { gap: 10px; }
+}
+
+/* Rating badge readable on every cover; unrated cards show a "New" badge. */
+.book-rating-badge,
+.story-pack-tile .book-rating-badge,
+.main .home-page .home-story-card-slot .book-rating-badge {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px !important;
+  border: 1px solid rgba(255, 255, 255, .55) !important;
+  border-radius: 999px !important;
+  background: rgba(8, 18, 13, .84) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .28) !important;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.main .book-rating-badge .rating-star,
+.book-rating-badge .rating-star { color: #ffd166 !important; -webkit-text-fill-color: #ffd166 !important; }
+.book-rating-badge .rating-num { color: #fff !important; -webkit-text-fill-color: #fff !important; font-weight: 700; }
+.book-rating-badge--new { background: rgba(20, 90, 67, .92) !important; }
+
+/* ----- Genre page ----- */
+.genre-hub-filter-toggle { display: none; }
+.genre-hub-check small { margin-left: 2px; color: var(--site-muted); font-size: .68rem; font-weight: 600; }
+@media (max-width: 960px) {
+  .main .genre-explorer-page .genre-hub-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 8px;
+    min-height: 42px;
+    margin: 0 0 10px;
+    padding: 0 16px;
+    border: 1px solid var(--site-line);
+    border-radius: 999px;
+    background: var(--site-card);
+    color: var(--site-ink);
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .main .genre-explorer-page .genre-hub-filter-toggle svg { width: 18px; height: 18px; }
+  .main .genre-explorer-page .genre-hub-filter-toggle.is-open {
+    border-color: var(--site-brand);
+    background: var(--site-brand);
+    color: #fff;
+  }
+  .main .genre-explorer-page .genre-hub-filters { display: none !important; }
+  .main .genre-explorer-page .genre-hub-filters.is-open { display: grid !important; margin-bottom: 16px; }
+  .main .genre-explorer-page .genre-hub-toolbar { align-items: stretch; }
+}
+@media (max-width: 680px) {
+  .main .genre-explorer-page .genre-hub-hero {
+    min-height: 0 !important;
+    padding: 14px 16px 16px !important;
+  }
+  .main .genre-explorer-page .genre-hub-title { font-size: clamp(1.7rem, 8vw, 2.2rem) !important; }
+  .main .genre-explorer-page .genre-hub-blurb { display: none !important; }
+  .main .genre-explorer-page .genre-hub-stats { margin-top: 10px !important; gap: 10px 18px !important; }
+  .main .genre-explorer-page .genre-hub-back { margin-bottom: 4px !important; }
+  .main .genre-explorer-page .genre-hub-tabs { flex-wrap: nowrap !important; overflow-x: auto; }
+  .main .genre-explorer-page .genre-hub-tab { flex: 0 0 auto; white-space: nowrap; }
+  .main .genre-explorer-page .genre-hub-wrap { padding-top: 14px !important; }
+}
+
+/* ----- Profile page ----- */
+.profile-meta-icon {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  vertical-align: -2px;
+}
+.main .profile-page .profile-metric-chips > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--site-line);
+  border-radius: 999px;
+  background: var(--site-surface);
+  color: var(--site-muted) !important;
+  font-size: .72rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.main .profile-page .profile-metric-chips > a strong { color: var(--site-ink) !important; font-size: .78rem; font-weight: 700; }
+.main .profile-page .profile-avatar-camera {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  flex: 0 0 34px !important;
+  aspect-ratio: 1 / 1 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+}
+.main .profile-page .profile-avatar-camera svg { width: 17px !important; height: 17px !important; }
+@media (max-width: 640px) {
+  .main .profile-page .profile-avatar-camera {
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+    flex-basis: 30px !important;
+  }
+  .main .profile-page .profile-heading.card-panel {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+    padding: 16px !important;
+  }
+  .main .profile-page .profile-avatar-frame { display: flex; justify-content: flex-start; margin: 0; }
+  .main .profile-page .profile-heading-overview { grid-template-columns: minmax(0, 1fr) !important; gap: 14px !important; }
+  .main .profile-page .profile-heading-aside { align-items: flex-start !important; }
+  .main .profile-page .profile-metric-chips { justify-content: flex-start !important; }
+  .main .profile-page .profile-tabs { gap: 8px !important; overflow-x: auto; padding-bottom: 4px; }
+  .main .profile-page .profile-tab { flex: 1 0 auto; justify-content: center; }
+  .main .profile-page .profile-story-grid--home-pack {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px 10px !important;
+  }
+  .main .profile-page .profile-home-story-slot.home-story-card-slot {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex-basis: auto !important;
+  }
+  .main .profile-page .profile-identity-social { flex-wrap: wrap; gap: 6px; }
+  .main .profile-page .profile-identity-social-label {
+    display: inline !important;
+    max-width: 116px;
+    overflow: hidden;
+    font-size: .68rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .main .profile-page .profile-tabs,
+  .main .profile-page .profile-section-heading,
+  .main .profile-page .profile-tabpanel { padding-inline: 2px; }
+}
+
+/* ----- Search results page ----- */
+.home-search-form { display: flex; align-items: center; gap: 8px; }
+.home-search-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--site-line);
+  border-radius: 999px;
+  background: var(--site-card);
+  color: var(--site-ink);
+  box-shadow: none;
+  outline: none;
+}
+.home-search-form input:focus { border-color: var(--site-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--site-brand) 14%, transparent); }
+.home-search-form button { flex: 0 0 auto; min-height: 44px; height: 44px; border-radius: 999px; white-space: nowrap; }
+.search-scope-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.search-scope-tabs button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--site-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--site-ink);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.search-scope-tabs button.active { border-color: var(--site-brand); background: var(--site-brand); color: #fff; }
+.home-page--searching :is(.book-card, .author-search-card, .search-empty) { border-radius: 14px !important; }
+.home-page--searching .book-card { box-shadow: 0 6px 18px rgba(16, 35, 26, .08) !important; }
+.home-page--searching :is(.book-meta, .book-card-stats) { padding-bottom: 4px; }
+.author-search-card { min-width: 0; }
+.author-search-avatar { aspect-ratio: 1 / 1; flex: 0 0 auto; border-radius: 50%; overflow: hidden; }
+
+/* ----- Mobile footer spacing ----- */
+@media (max-width: 767px) {
+  .ws-footer-wrapper .ws-footer-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom)) !important;
+  }
+  .ws-footer-wrapper .ws-footer-bottom nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; width: 100%; }
+  .ws-footer-wrapper .ws-footer-bottom nav a,
+  .ws-footer-wrapper .ws-footer-privacy-link,
+  .ws-footer-wrapper .ws-footer-bottom > span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px !important;
+    font-size: .74rem !important;
+    line-height: 1.4 !important;
+  }
+}

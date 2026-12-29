@@ -2635,6 +2635,20 @@ def ensure_discover_catalog_seed(min_public_books: int = 18) -> dict[str, int | 
                 except Exception:
                     result["chapters_seeded"] = 0
 
+        # Catalog seed rows have no owner and no language column value. Set
+        # them to English so the home feed shelves do not drop them.
+        try:
+            cursor.execute(
+                "UPDATE books SET language=? WHERE COALESCE(language, '')='' AND (user_id IS NULL OR user_id=0)",
+                ("english",),
+            ) if use_sqlite else cursor.execute(
+                "UPDATE books SET language=%s WHERE COALESCE(language, '')='' AND (user_id IS NULL OR user_id=0)",
+                ("english",),
+            )
+            connection.commit()
+        except Exception:
+            pass
+
         connection.commit()
     except Exception:
         try:
@@ -2733,6 +2747,17 @@ def force_seed_if_empty() -> dict[str, int]:
             result["chapters_cleaned"] = _cleanup_seed_chapters_on_user_books(cursor, use_sqlite=use_sqlite)
         except Exception:
             result["chapters_seeded"] = 0
+
+        try:
+            cursor.execute(
+                "UPDATE books SET language=? WHERE COALESCE(language, '')='' AND (user_id IS NULL OR user_id=0)",
+                ("english",),
+            ) if use_sqlite else cursor.execute(
+                "UPDATE books SET language=%s WHERE COALESCE(language, '')='' AND (user_id IS NULL OR user_id=0)",
+                ("english",),
+            )
+        except Exception:
+            pass
 
         connection.commit()
     except Exception:

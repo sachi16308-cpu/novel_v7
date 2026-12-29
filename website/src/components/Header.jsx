@@ -58,6 +58,7 @@ export default function Header({ user, onLogout, onAuthSuccess }) {
   const historyRequestRef = useRef(0);
   const suggestionRequestRef = useRef(0);
   const activeSearchInputRef = useRef(null);
+  const mobileSearchInputRef = useRef(null);
   const searchScrollPositionRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -370,10 +371,35 @@ export default function Header({ user, onLogout, onAuthSuccess }) {
   }
 
   function changeSearchScope(scope) {
-    setSearchScope(scope);
+    const nextScope = ["tag", "profile"].includes(scope) ? scope : "title";
+    setSearchScope(nextScope);
     setActiveSuggestionIndex(-1);
     setSearchSuggestions([]);
-    if (searchHistoryOpen) void loadSearchHistory(scope);
+    if (q.trim()) {
+      // Re-run the search immediately with the new scope so a scope change
+      // never submits the previous query.
+      searchFor(q, nextScope);
+      return;
+    }
+    if (searchHistoryOpen) void loadSearchHistory(nextScope);
+  }
+
+  function openMobileSearch() {
+    setMenuOpen(true);
+    setSearchHistoryOpen(true);
+    void loadSearchHistory(searchScope);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => mobileSearchInputRef.current?.focus());
+    });
+  }
+
+  function clearSearchInput() {
+    setQ("");
+    setSearchSuggestions([]);
+    setActiveSuggestionIndex(-1);
+    setSearchHistoryOpen(true);
+    void loadSearchHistory(searchScope);
+    window.requestAnimationFrame(() => (activeSearchInputRef.current || mobileSearchInputRef.current)?.focus?.());
   }
 
   useEffect(() => {
@@ -661,6 +687,7 @@ export default function Header({ user, onLogout, onAuthSuccess }) {
               </select>
               <div className="search-history-field">
                 <input
+                  ref={mobileSearchInputRef}
                   value={q}
                   onChange={handleSearchInputChange}
                   onKeyDown={handleSearchInputKeyDown}
@@ -683,6 +710,9 @@ export default function Header({ user, onLogout, onAuthSuccess }) {
                   aria-controls={q.trim().length >= 2 ? "mobile-search-suggestions" : "mobile-search-history"}
                   autoComplete="off"
                 />
+                {q ? (
+                  <button type="button" className="search-clear-btn" aria-label="Clear search" onMouseDown={(event) => event.preventDefault()} onClick={clearSearchInput}>×</button>
+                ) : null}
                 {q.trim().length >= 2 ? renderSearchChoices("mobile-search-suggestions") : null}
                 {searchHistoryOpen && q.trim().length < 2 && recentSearches.length > 0 ? (
                   <div className="search-history-menu" id="mobile-search-history" role="listbox" aria-label="Recent searches">
@@ -792,6 +822,9 @@ export default function Header({ user, onLogout, onAuthSuccess }) {
                 aria-controls={q.trim().length >= 2 ? "desktop-search-suggestions" : "desktop-search-history"}
                 autoComplete="off"
               />
+              {q ? (
+                <button type="button" className="search-clear-btn" aria-label="Clear search" onMouseDown={(event) => event.preventDefault()} onClick={clearSearchInput}>×</button>
+              ) : null}
               {q.trim().length >= 2 ? renderSearchChoices("desktop-search-suggestions") : null}
               {searchHistoryOpen && q.trim().length < 2 && recentSearches.length > 0 ? (
                 <div className="search-history-menu" id="desktop-search-history" role="listbox" aria-label="Recent searches">
@@ -819,6 +852,15 @@ export default function Header({ user, onLogout, onAuthSuccess }) {
             </button>
           </form>
           <div className="header-actions">
+            <button
+              type="button"
+              className="header-mobile-search mobile-only"
+              aria-label="Search"
+              title="Search"
+              onClick={openMobileSearch}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.2 4.2" /></svg>
+            </button>
             {isGuest ? (
               <div className="header-auth-desktop desktop-only">
                 <button type="button" className="btn btn-ghost landing-auth-btn landing-auth-signin" onClick={() => openAuth("signin")}>

@@ -178,6 +178,18 @@ def ensure_inkitt_catalog(execute_write, fetch_all, USE_SQLITE: bool) -> dict[st
             except Exception as ins_exc:
                 LOGGER.warning("inkitt book skip %s: %s", title, ins_exc)
 
+        # Seed rows have no owner and no language value. Mark them English so
+        # the home feed shelves do not drop them.
+        try:
+            ph = "?" if USE_SQLITE else "%s"
+            execute_write(
+                f"UPDATE books SET language={ph} WHERE COALESCE(language, '')='' "
+                "AND (user_id IS NULL OR user_id=0)",
+                ("english",),
+            )
+        except Exception as lang_exc:
+            LOGGER.warning("inkitt language backfill: %s", lang_exc)
+
         try:
             # Schema: profile_id, name, story_count, cover_path, sort_order (no owner_name)
             profile_id = 1

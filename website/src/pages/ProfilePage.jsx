@@ -139,6 +139,29 @@ function parseBirthday(value) {
   return { iso: `${yearText}-${monthText}-${dayText}`, error: "" };
 }
 
+const PLACEHOLDER_BIOS = [
+  "share a little about yourself",
+  "your story is still being written",
+  "no bio yet",
+  "add a little about yourself",
+  "tell us about yourself",
+  "bio",
+];
+
+function cleanProfileBio(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const lower = raw.toLocaleLowerCase().replace(/[.…!\s]+$/g, "");
+  if (PLACEHOLDER_BIOS.some((phrase) => lower === phrase || lower.startsWith(phrase))) return "";
+  // Hide keyboard-mash strings that have no vowels, repeated characters or
+  // almost no variety, instead of showing them as a public bio.
+  const compact = raw.replace(/\s+/g, "");
+  if (compact.length >= 8 && !/[aeiouy]/i.test(compact)) return "";
+  if (/^(.{1,3})\1{2,}$/i.test(compact)) return "";
+  if (compact.length >= 10 && new Set(compact.toLowerCase()).size <= 4) return "";
+  return raw;
+}
+
 function ProfileBio({ text, fallback }) {
   const bodyRef = useRef(null);
   const [expanded, setExpanded] = useState(false);
@@ -156,7 +179,7 @@ function ProfileBio({ text, fallback }) {
     return () => window.cancelAnimationFrame(frame);
   }, [text, expanded]);
 
-  const content = String(text || "").trim();
+  const content = cleanProfileBio(text);
 
   return (
     <div className="profile-bio">
@@ -374,7 +397,22 @@ export default function ProfilePage({ user, setupRequired = false, onProfileComp
     ["Facebook", me?.facebook_url],
     ["YouTube", me?.youtube_url],
     ["Website", me?.website_url || me?.website],
-  ].map(([label, value]) => ({ label, href: safeExternalUrl(value) })).filter((link) => link.href);
+  ].map(([label, value]) => {
+    const href = safeExternalUrl(value);
+    let handle = "";
+    if (href) {
+      try {
+        const url = new URL(href);
+        const parts = url.pathname.split("/").filter(Boolean);
+        handle = label === "Website"
+          ? url.hostname.replace(/^www\./, "")
+          : parts[0] && !["channel", "c", "user", "watch", "v"].includes(parts[0]) ? `@${parts[0]}` : url.hostname.replace(/^www\./, "");
+      } catch {
+        handle = "";
+      }
+    }
+    return { label, href, handle };
+  }).filter((link) => link.href);
   const totalWords = stories.reduce((total, story) => {
     const count = Number(story.word_count ?? story.total_word_count ?? 0);
     return total + (Number.isFinite(count) ? count : 0);
@@ -698,24 +736,24 @@ export default function ProfilePage({ user, setupRequired = false, onProfileComp
                 {username ? <p className="profile-handle">@{username}</p> : null}
                 <ProfileBio text={me?.bio} fallback="Your story is still being written. Add a little about yourself to your profile." />
                 <div className="profile-identity-meta">
-                  {me?.country ? <span><span aria-hidden="true">⌖</span>{me.country}</span> : null}
+                  {me?.country ? <span><svg className="profile-meta-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>{me.country}</span> : null}
                   {publishedStoryCount ? <span><span aria-hidden="true">▣</span>{publishedStoryCount} published {publishedStoryCount === 1 ? "story" : "stories"}</span> : null}
                   {draftStoryCount ? <span><span aria-hidden="true">✎</span>{draftStoryCount} {draftStoryCount === 1 ? "draft" : "drafts"}</span> : null}
                 </div>
                 {socialLinks.length ? (
                   <div className="profile-identity-social" aria-label="Social profiles">
-                    {socialLinks.map((link) => (
+                                              {socialLinks.map((link) => (
                       <a
                         key={link.label}
                         href={link.href}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="profile-identity-social-link"
-                        title={link.label}
-                        aria-label={link.label}
+                        title={`${link.label}${link.handle ? ` · ${link.handle}` : ""}`}
+                        aria-label={`${link.label}${link.handle ? ` (${link.handle})` : ""}`}
                       >
                         <span className="profile-identity-social-icon"><SocialIcon platform={link.label} /></span>
-                        <span className="profile-identity-social-label">{link.label}</span>
+                        <span className="profile-identity-social-label">{link.handle || link.label}</span>
                       </a>
                     ))}
                   </div>
@@ -723,8 +761,8 @@ export default function ProfilePage({ user, setupRequired = false, onProfileComp
               </div>
               <aside className="profile-heading-aside" aria-label="Profile statistics and actions">
                 <div className="profile-metric-chips" aria-label="Profile metrics">
-                  <span><strong>{Number(me?.followers ?? me?.follower_count ?? 0).toLocaleString()}</strong> Followers</span>
-                  <span><strong>{Number(me?.following ?? me?.following_count ?? 0).toLocaleString()}</strong> Following</span>
+                  {profileId ? <Link to={`/authors/${profileId}`}><strong>{Number(me?.followers ?? me?.follower_count ?? 0).toLocaleString()}</strong> Followers</Link> : <span><strong>{Number(me?.followers ?? me?.follower_count ?? 0).toLocaleString()}</strong> Followers</span>}
+                  {profileId ? <Link to={`/authors/${profileId}`}><strong>{Number(me?.following ?? me?.following_count ?? 0).toLocaleString()}</strong> Following</Link> : <span><strong>{Number(me?.following ?? me?.following_count ?? 0).toLocaleString()}</strong> Following</span>}
                   <span><strong>{chaptersRead.toLocaleString()}</strong> Chapters read</span>
                 </div>
                 {setupRequired ? (
