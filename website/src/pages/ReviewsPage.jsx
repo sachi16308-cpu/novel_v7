@@ -471,8 +471,8 @@ export default function ReviewsPage({ user }) {
                 </div>
                 {recommendations.length ? (
                   <ArrowCarousel
-                    className="story-review-recommendation-track"
-                    itemClassName="story-review-recommendation-item"
+                    className="story-review-recommendation-track story-home-card-rail"
+                    itemClassName="story-review-recommendation-item home-story-card-slot"
                     label="Recommended stories"
                     previousLabel="Previous recommended stories"
                     nextLabel="Next recommended stories"

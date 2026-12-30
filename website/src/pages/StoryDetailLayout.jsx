@@ -293,8 +293,8 @@ export default function StoryDetailLayout({
           </section>
         </aside>
 
-        {recs.length ? <section className="story-detail-recommendations"><header className="story-detail-recommendation-heading"><div><span>MORE WORLDS TO EXPLORE</span><h2>Stories you may like</h2></div><Link to="/">Browse all <span aria-hidden="true">→</span></Link></header><div className="story-detail-recommendation-grid" role="region" aria-label="Related stories" tabIndex={0}>{recs.slice(0, 5).map((recommendation) => (
-          <BookCard book={recommendation} variant="shelf" inkittStyle key={recommendation.id} />
+        {recs.length ? <section className="story-detail-recommendations"><header className="story-detail-recommendation-heading"><div><span>MORE WORLDS TO EXPLORE</span><h2>Stories you may like</h2></div><Link to="/">Browse all <span aria-hidden="true">→</span></Link></header><div className="story-detail-recommendation-grid story-home-card-rail" role="region" aria-label="Related stories" tabIndex={0}>{recs.slice(0, 5).map((recommendation) => (
+          <div className="home-story-card-slot" key={recommendation.id}><BookCard book={recommendation} variant="shelf" inkittStyle /></div>
         ))}</div></section> : null}
       </div>
 

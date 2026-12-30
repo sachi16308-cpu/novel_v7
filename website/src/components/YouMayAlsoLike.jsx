@@ -29,5 +29,5 @@ export default function YouMayAlsoLike({ excludeId, title = "You may also like",
   }, [excludeId]);
 
   if (!books.length) return null;
-  return <Shelf className={`recommendations-shelf${compact ? " recommendations-shelf--compact" : ""}`} title={title} books={books} seeAllTo="/" seeAllLabel="Browse stories →" />;
+  return <Shelf className={`recommendations-shelf story-home-card-rail${compact ? " recommendations-shelf--compact" : ""}`} title={title} books={books} seeAllTo="/" seeAllLabel="Browse stories →" />;
 }

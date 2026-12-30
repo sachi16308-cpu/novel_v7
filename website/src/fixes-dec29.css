@@ -160,23 +160,24 @@ html:has(body.nav-open) { overflow: hidden !important; }
   text-decoration: none !important;
   white-space: nowrap;
 }
-.story-detail-recommendation-grid {
+:root body #root .story-detail-recommendation-grid.story-home-card-rail {
   display: flex !important;
+  align-items: flex-start !important;
   box-sizing: border-box;
   grid-template-columns: none !important;
   grid-auto-flow: unset !important;
-  gap: 12px !important;
+  gap: 20px !important;
   width: 100%;
   overflow-x: auto;
   padding: 4px 8px 12px 2px !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
   scroll-snap-type: x proximity;
 }
-.story-detail-recommendation-grid > .book-card {
-  flex: 1 1 160px;
-  min-width: 140px;
-  max-width: 240px;
-  scroll-snap-align: start;
-}
+.story-detail-recommendation-grid > .home-story-card-slot { scroll-snap-align: start; }
 @media (max-width: 767px) {
   .story-detail-hero-inner,
   .story-detail-content,
@@ -192,11 +193,11 @@ html:has(body.nav-open) { overflow: hidden !important; }
   .story-detail-actions .story-detail-read { flex-basis: 100%; }
   .story-detail-recommendations { padding-inline: 0 !important; }
   .story-detail-recommendation-grid {
+    gap: 12px !important;
     padding-right: 24px !important;
     -webkit-mask-image: linear-gradient(90deg, #000 0, #000 86%, transparent 100%);
     mask-image: linear-gradient(90deg, #000 0, #000 86%, transparent 100%);
   }
-  .story-detail-recommendation-grid > .book-card { flex: 0 0 42vw; min-width: 132px; max-width: 190px; }
 }
 
 .story-reviews-content .story-review-list-heading h2,
@@ -433,4 +434,458 @@ html:has(body.nav-open) { overflow: hidden !important; }
     font-size: .74rem !important;
     line-height: 1.4 !important;
   }
+}
+
+/* =====================================================================
+   Story detail / chapter / reviews cards match the home page story card.
+   ===================================================================== */
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) {
+  flex: 0 0 152px !important;
+  width: 152px !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #171717 !important;
+  text-decoration: none !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-cover-wrap {
+  position: relative !important;
+  width: 100% !important;
+  height: auto !important;
+  flex: 0 0 auto !important;
+  aspect-ratio: 152 / 235 !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(23, 23, 23, .1) !important;
+  border-radius: 8px !important;
+  background: #f2f3f5 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  transition: transform .4s ease !important;
+  transform-origin: center center;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-card:hover .book-cover-wrap {
+  transform: scale(1.05);
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-cover {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  object-fit: cover !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  transition: none !important;
+  transform: none !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-cover-wrap .book-rating-badge {
+  position: absolute !important;
+  top: 4px !important;
+  left: 4px !important;
+  z-index: 2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  height: 24px !important;
+  padding: 0 8px !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, .95) !important;
+  color: rgba(23, 23, 23, .74) !important;
+  -webkit-text-fill-color: rgba(23, 23, 23, .74) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .3) !important;
+  font-family: Inter, "DM Sans", sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 18px !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-rating-badge .rating-star {
+  color: #e6b723 !important;
+  -webkit-text-fill-color: #e6b723 !important;
+  font-size: 13px !important;
+  line-height: 1 !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-rating-badge .rating-num {
+  color: rgba(23, 23, 23, .74) !important;
+  -webkit-text-fill-color: rgba(23, 23, 23, .74) !important;
+  font-weight: 600 !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-meta {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  margin: 20px 0 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  grid-template-rows: none !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-title {
+  display: -webkit-box !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  color: #171717 !important;
+  font-family: Inter, "DM Sans", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 22px !important;
+  letter-spacing: 0 !important;
+  white-space: normal !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-author {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  color: rgba(23, 23, 23, .62) !important;
+  -webkit-text-fill-color: rgba(23, 23, 23, .62) !important;
+  font-family: Inter, "DM Sans", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 22px !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-status-chip {
+  display: none !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-card-badges {
+  display: flex !important;
+  order: 3;
+  flex-wrap: wrap !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding-top: 4px !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-card-stats {
+  display: flex !important;
+  order: 4;
+  align-items: center;
+  width: 100%;
+  margin: 4px 0 0 !important;
+  padding: 0 !important;
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  font-family: Inter, "DM Sans", sans-serif !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-card-stats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-tag-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 24px !important;
+  max-width: 100% !important;
+  padding: 0 8px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(23, 23, 23, .1) !important;
+  border-radius: 6px !important;
+  background: #ffffff !important;
+  color: rgba(23, 23, 23, .74) !important;
+  -webkit-text-fill-color: rgba(23, 23, 23, .74) !important;
+  font-family: Inter, "DM Sans", sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 18px !important;
+  text-decoration: none !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+:root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-tag-chip:hover {
+  background: rgba(23, 23, 23, .04) !important;
+}
+.story-home-card-rail .shelf-track {
+  gap: 20px !important;
+  padding: 0 !important;
+  align-items: flex-start !important;
+}
+.story-home-card-rail.story-review-recommendation-track {
+  gap: 20px !important;
+}
+.story-home-card-rail .arrow-carousel-control {
+  top: 42% !important;
+}
+:root[data-theme="dark"] body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-card {
+  color: var(--site-ink) !important;
+}
+:root[data-theme="dark"] body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-cover-wrap {
+  border-color: var(--site-line) !important;
+  background: var(--site-surface) !important;
+}
+:root[data-theme="dark"] body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-rating-badge {
+  background: rgba(13, 25, 20, .88) !important;
+  color: #F5F5F5 !important;
+  -webkit-text-fill-color: #F5F5F5 !important;
+}
+:root[data-theme="dark"] body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-rating-badge .rating-num {
+  color: #F5F5F5 !important;
+  -webkit-text-fill-color: #F5F5F5 !important;
+}
+:root[data-theme="dark"] body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-title {
+  color: var(--site-ink) !important;
+  -webkit-text-fill-color: var(--site-ink) !important;
+}
+:root[data-theme="dark"] body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-author {
+  color: var(--site-muted) !important;
+  -webkit-text-fill-color: var(--site-muted) !important;
+}
+:root[data-theme="dark"] body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-card-stats,
+:root[data-theme="dark"] body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-card-stats > span {
+  color: var(--site-muted) !important;
+  -webkit-text-fill-color: var(--site-muted) !important;
+}
+:root[data-theme="dark"] body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-tag-chip {
+  background: var(--site-surface) !important;
+  border-color: var(--site-line) !important;
+  color: var(--site-muted) !important;
+  -webkit-text-fill-color: var(--site-muted) !important;
+}
+:root[data-theme="dark"] body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-tag-chip:hover {
+  background: var(--site-raised) !important;
+}
+@media (max-width: 639px) {
+  :root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) {
+    flex: 0 0 105px !important;
+    width: 105px !important;
+  }
+  :root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-meta {
+    margin-top: 12px !important;
+  }
+  :root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-title,
+  :root body #root .story-home-card-rail .home-story-card-slot:not(.discover-story-item--bento) .book-author {
+    font-size: 12px !important;
+    line-height: 18px !important;
+  }
+  .story-home-card-rail .shelf-track,
+  .story-home-card-rail.story-review-recommendation-track {
+    gap: 12px !important;
+  }
+}
+
+/* =====================================================================
+   Reviews page: light mode panels match the light site theme.
+   ===================================================================== */
+:root:not([data-theme="dark"]) .story-reviews-page {
+  --review-ink: #14231d;
+  --review-muted: #5b6b64;
+  --review-line: #e2e8e4;
+  --review-green: #145A43;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-analytics {
+  border-color: var(--review-line) !important;
+  background: linear-gradient(145deg, #ffffff, #f6faf8) !important;
+  box-shadow: 0 12px 32px rgba(16, 35, 26, .06) !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-section-kicker {
+  color: #145A43 !important;
+  -webkit-text-fill-color: #145A43 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-analytics-intro h2,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-list-heading h2,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-recommendations-heading h2,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-average-panel > strong,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-satisfaction > strong,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-card-rating h2,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-reviewer-copy strong {
+  color: #14231d !important;
+  -webkit-text-fill-color: #14231d !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-analytics-intro p,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-list-heading p,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-recommendations-heading p,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-average-panel > small,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-analytics-note,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-list-controls label,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-reviewer-copy time,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-card-footer > span,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-no-text {
+  color: #5b6b64 !important;
+  -webkit-text-fill-color: #5b6b64 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-distribution-row,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-satisfaction > span:not(.story-review-satisfaction-icon),
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-body > p,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-subratings dd,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-stars strong {
+  color: #34453d !important;
+  -webkit-text-fill-color: #34453d !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-distribution-row > small,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-satisfaction > small,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-subratings dt {
+  color: #5b6b64 !important;
+  -webkit-text-fill-color: #5b6b64 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-average-stars,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-stars,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-distribution-row > span:first-child i {
+  color: #e0a91b !important;
+  -webkit-text-fill-color: #e0a91b !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-average-stars i,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-stars i {
+  color: #c2ccc6 !important;
+  -webkit-text-fill-color: #c2ccc6 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-meter {
+  background: #e7ece9 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-meter > i {
+  background: linear-gradient(90deg, #145A43, #4aa37a) !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-satisfaction-icon {
+  border-color: rgba(20, 90, 67, .22) !important;
+  background: rgba(20, 90, 67, .1) !important;
+  color: #145A43 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-list-controls select {
+  border-color: var(--review-line) !important;
+  background: #ffffff !important;
+  color: #14231d !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-write-link {
+  border-color: rgba(20, 90, 67, .3) !important;
+  background: transparent !important;
+  color: #145A43 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-write-link:hover {
+  border-color: #145A43 !important;
+  background: rgba(20, 90, 67, .08) !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-recommendations-heading > a {
+  border-color: #145A43 !important;
+  background: #145A43 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-card {
+  border-color: var(--review-line) !important;
+  background: #ffffff !important;
+  box-shadow: 0 8px 24px rgba(16, 35, 26, .05) !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-card:hover {
+  border-color: rgba(20, 90, 67, .28) !important;
+  box-shadow: 0 12px 28px rgba(16, 35, 26, .08) !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-avatar {
+  border-color: rgba(20, 90, 67, .2) !important;
+  background: #e8f1ec !important;
+  color: #145A43 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-avatar-fallback {
+  color: #145A43 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-contributor-badge {
+  border-color: rgba(20, 90, 67, .22) !important;
+  background: rgba(20, 90, 67, .06) !important;
+  color: #2f6b52 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-expand {
+  color: #145A43 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-expand:hover {
+  color: #0d4431 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-spoiler {
+  border-color: rgba(180, 140, 50, .3) !important;
+  background: rgba(255, 244, 214, .55) !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-spoiler > summary {
+  color: #8a6414 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-spoiler > p {
+  color: #4a4028 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-subratings > div {
+  border-color: rgba(20, 90, 67, .14) !important;
+  background: #f4f8f6 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-card-footer {
+  border-top-color: rgba(20, 35, 29, .08) !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-card-footer button {
+  color: #145A43 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-card-footer button:hover {
+  background: rgba(20, 90, 67, .08) !important;
+  color: #0d4431 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-empty {
+  border-color: rgba(20, 90, 67, .25) !important;
+  background: linear-gradient(145deg, #ffffff, #f6faf8) !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-empty h3 {
+  color: #14231d !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-empty p {
+  color: #5b6b64 !important;
+}
+
+/* =====================================================================
+   Header search scope select (Titles / Tags / Profiles): no border,
+   theme-correct colors while the dropdown is open.
+   ===================================================================== */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+:root body #root .site-header.site-header--pro .header-search.desktop-only select,
+:root body #root .site-header.site-header--pro .nav-search.mobile-only select,
+:root body #root .site-header.site-header--pro .nav-links .nav-search select,
+:root body #root .site-header.site-header--home .header-search select,
+:root body #root .site-header.site-header--home .nav-search select {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--site-muted) !important;
+  -webkit-text-fill-color: var(--site-muted) !important;
+}
+:root body #root .site-header.site-header--pro .header-search.desktop-only select:focus,
+:root body #root .site-header.site-header--pro .nav-search.mobile-only select:focus,
+:root body #root .site-header.site-header--pro .nav-search select:focus,
+:root body #root .site-header.site-header--home .header-search select:focus,
+:root body #root .site-header.site-header--home .nav-search select:focus {
+  outline: 0 !important;
+  box-shadow: none !important;
+  color: var(--site-ink) !important;
+  -webkit-text-fill-color: var(--site-ink) !important;
+}
+:root body #root .site-header :is(.header-search, .nav-search) select option {
+  border: 0 !important;
+  background: var(--site-card) !important;
+  color: var(--site-ink) !important;
 }
