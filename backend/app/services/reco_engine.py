@@ -883,8 +883,8 @@ class RecommendationEngine:
         query = """
             SELECT b.id, b.user_id, b.title, b.author, b.description, b.cover_path,
                    b.accent_hex, b.section_name, b.status_text, b.rating, b.genre,
-                   COALESCE(b.primary_genre, b.genre) AS primary_genre,
-                   COALESCE(b.secondary_genre, '') AS secondary_genre,
+                   COALESCE(NULLIF(b.primary_genre, ''), b.genre) AS primary_genre,
+                   COALESCE(NULLIF(b.secondary_genre, ''), '') AS secondary_genre,
                    COALESCE(b.is_completed, 0) AS is_completed,
                    COALESCE(b.view_count, 0) AS view_count,
                    COALESCE(b.audience, 'All Ages') AS audience,
@@ -1879,8 +1879,9 @@ class RecommendationEngine:
             try:
                 for row in self._rows(
                     """
-                    SELECT COALESCE(b.primary_genre, b.genre, '') AS primary_genre,
-                           COALESCE(b.secondary_genre, '') AS secondary_genre,
+                    SELECT COALESCE(NULLIF(b.primary_genre, ''), NULLIF(b.genre, ''), '') AS primary_genre,
+                           COALESCE(NULLIF(b.genre, ''), '') AS genre,
+                           COALESCE(NULLIF(b.secondary_genre, ''), '') AS secondary_genre,
                            SUM(COALESCE(e.weight, 0)) AS weight
                     FROM user_reading_events e
                     JOIN books b ON b.id=e.book_id
@@ -1893,8 +1894,9 @@ class RecommendationEngine:
                 for table, weight in (("library_entries", 4.0), ("book_likes", 3.0)):
                     for row in self._rows(
                         f"""
-                        SELECT COALESCE(b.primary_genre, b.genre, '') AS primary_genre,
-                               COALESCE(b.secondary_genre, '') AS secondary_genre
+                        SELECT COALESCE(NULLIF(b.primary_genre, ''), NULLIF(b.genre, ''), '') AS primary_genre,
+                               COALESCE(NULLIF(b.genre, ''), '') AS genre,
+                               COALESCE(NULLIF(b.secondary_genre, ''), '') AS secondary_genre
                         FROM {table} t
                         JOIN books b ON b.id=t.book_id
                         WHERE t.user_id=%s AND t.book_id>0
@@ -1904,9 +1906,10 @@ class RecommendationEngine:
                         _add_genre_row(row, weight)
                 for row in self._rows(
                     """
-                    SELECT COALESCE(b.primary_genre, b.genre, '') AS primary_genre,
-                           COALESCE(b.secondary_genre, '') AS secondary_genre,
-                           COUNT(*) AS c
+                                            SELECT COALESCE(NULLIF(b.primary_genre, ''), NULLIF(b.genre, ''), '') AS primary_genre,
+                               COALESCE(NULLIF(b.genre, ''), '') AS genre,
+                               COALESCE(NULLIF(b.secondary_genre, ''), '') AS secondary_genre,
+                               COUNT(*) AS c
                     FROM book_reviews r
                     JOIN books b ON b.id=r.book_id
                     WHERE r.user_id=%s AND r.book_id>0 AND COALESCE(r.rating, 0)>=4
@@ -2626,11 +2629,19 @@ class RecommendationEngine:
         if source_book:
             source_id = int(source_book.get("book_id") or 0)
             source_language = str(source_book.get("language") or "").strip().casefold()
-            source_genres = {
-                value for value in (
-                    str(source_book.get("genre") or "").strip().casefold(),
-                ) if value
-            }
+            source_genres = set()
+            for raw_genre in (
+                source_book.get("genre"),
+                source_book.get("primary_genre"),
+                source_book.get("secondary_genre"),
+            ):
+                value = str(raw_genre or "").strip().casefold()
+                if not value:
+                    continue
+                source_genres.add(value)
+                canonical = canonical_genre(value)
+                if canonical:
+                    source_genres.add(canonical.casefold())
             source_tags = tags_by_book.get(source_id, set())
             if source_id not in tags_by_book and source_id:
                 source_tags = {
@@ -2665,9 +2676,23 @@ class RecommendationEngine:
                 _row_get(book, "primary_genre") or _row_get(book, "genre") or ""
             ).strip().casefold()
             secondary_genre = str(_row_get(book, "secondary_genre") or "").strip().casefold()
-            genres = {
-                value for value in (primary_genre, secondary_genre)
-            } - {""}
+            legacy_genre = str(_row_get(book, "genre") or "").strip().casefold()
+            genres: set[str] = set()
+            for raw_genre in (
+                _row_get(book, "primary_genre"),
+                _row_get(book, "genre"),
+                _row_get(book, "secondary_genre"),
+            ):
+                value = str(raw_genre or "").strip().casefold()
+                if not value:
+                    continue
+                genres.add(value)
+                canonical = canonical_genre(value)
+                if canonical:
+                    genres.add(canonical.casefold())
+            if primary_genre not in genres and any(genres):
+                # Legacy rows can hold the canonical genre only in `genre`.
+                primary_genre = next(iter(genres))
             book_tags = tags_by_book.get(bid, set())
             genre_affinity = (
                 genre_prefs.get(primary_genre, 0.0)
@@ -3162,8 +3187,8 @@ class RecommendationEngine:
         if book_id:
             source_rows = self._rows(
                 "SELECT id AS book_id, id, user_id, title, author, description, "
-                "genre, COALESCE(primary_genre, genre) AS primary_genre, "
-                "COALESCE(secondary_genre, '') AS secondary_genre, "
+                "genre, COALESCE(NULLIF(primary_genre, ''), genre) AS primary_genre, "
+                "COALESCE(NULLIF(secondary_genre, ''), '') AS secondary_genre, "
                 "COALESCE(language, '') AS language FROM books WHERE id=%s LIMIT 1",
                 (int(book_id),),
             )
@@ -5108,8 +5133,21 @@ class RecommendationEngine:
         ranking, so a shelf can never render fewer cards than its limit.
         """
         mode = str(mode or "personalized").strip().lower()
-        wanted = {genre for genre in genres if genre}
-        wanted_tags = {tag for tag in tags if tag}
+
+        def normalize_genre_set(values: Any) -> set[str]:
+            normalized: set[str] = set()
+            for value in values or ():
+                raw = str(value or "").strip()
+                if not raw:
+                    continue
+                normalized.add(raw.casefold())
+                canonical = canonical_genre(raw)
+                if canonical:
+                    normalized.add(canonical.casefold())
+            return normalized
+
+        wanted = normalize_genre_set(genres)
+        wanted_tags = {str(tag).strip().casefold() for tag in tags if str(tag).strip()}
 
         def parts(entry: dict[str, Any]) -> dict[str, float]:
             return entry.get("components") or {}
@@ -5217,8 +5255,17 @@ class RecommendationEngine:
             )
 
         if mode == "genre" and wanted:
+            def entry_genre_set(entry: dict[str, Any]) -> set[str]:
+                values = list(entry.get("genres") or ())
+                book = entry.get("book") or {}
+                for field_name in ("genre", "primary_genre", "secondary_genre"):
+                    value = _row_get(book, field_name)
+                    if value:
+                        values.append(value)
+                return normalize_genre_set(values)
+
             def affinity(entry: dict[str, Any]) -> float:
-                entry_genres = set(entry.get("genres") or ())
+                entry_genres = entry_genre_set(entry)
                 if not entry_genres:
                     return 0.0
                 return len(entry_genres & wanted) / max(1, len(wanted))
@@ -5233,7 +5280,7 @@ class RecommendationEngine:
                     + parts(entry).get("genre", 0.0) * 0.15,
                     reverse=True,
                 ),
-                lambda entry: bool(set(entry.get("genres") or ()) & wanted),
+                lambda entry: bool(entry_genre_set(entry) & wanted),
             )
 
         if mode == "editorial":

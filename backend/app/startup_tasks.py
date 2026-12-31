@@ -26,7 +26,6 @@ STARTUP_SQL_ALLOWLIST = frozenset({
     "05_home_hero_story_id.sql",
     "06_recommendation_exposures.sql",
     "fix_stale_cover_paths.sql",
-    "fix_restore_seed_catalog.sql",
 })
 
 DEFAULT_TAGS = [

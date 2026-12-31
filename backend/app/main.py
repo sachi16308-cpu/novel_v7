@@ -3527,7 +3527,7 @@ def bootstrap(user: dict[str, Any] | None = Depends(optional_user)):
         """
         SELECT b.id, b.user_id, b.title, b.author, b.description, b.cover_path, b.accent_hex, b.section_name,
                b.status_text, b.rating, b.genre, b.cta_label,
-               COALESCE(b.primary_genre, b.genre) AS primary_genre,
+               COALESCE(NULLIF(b.primary_genre, ''), b.genre) AS primary_genre,
                COALESCE(b.secondary_genre, '') AS secondary_genre,
                COALESCE(b.is_completed, 0) AS is_completed,
                COALESCE(b.view_count, 0) AS view_count,
@@ -3687,7 +3687,7 @@ def bootstrap(user: dict[str, Any] | None = Depends(optional_user)):
                        le.reading_progress_percent,
                        b.title, b.author, b.cover_path, b.accent_hex, b.rating, b.genre,
                        b.status_text, b.description, b.section_name, b.cta_label,
-                       COALESCE(b.primary_genre, b.genre) AS book_primary_genre,
+                       COALESCE(NULLIF(b.primary_genre, ''), b.genre) AS book_primary_genre,
                        COALESCE(b.secondary_genre, '') AS book_secondary_genre,
                        COALESCE(b.is_completed, 0) AS is_completed
                 FROM library_entries le
@@ -4390,17 +4390,22 @@ def search_stories(
             rank_params: list[Any] = []
             for term_index, term in enumerate(rank_terms):
                 base = term_index * 10
+                # Genre matches always lead: an exact genre match ranks before
+                # any title or author match, and an empty primary_genre no
+                # longer hides the legacy genre column.
                 rank_clauses.extend([
-                    f"WHEN LOWER(TRIM(COALESCE(title, '')))=%s THEN {base}",
-                    f"WHEN LOWER(COALESCE(title, '')) LIKE %s THEN {base + 1}",
-                    f"WHEN LOWER(TRIM(COALESCE(NULLIF(primary_genre, ''), NULLIF(genre, ''), '')))=%s THEN {base + 2}",
-                    f"WHEN LOWER(COALESCE(primary_genre, genre, '')) LIKE %s THEN {base + 3}",
-                    f"WHEN LOWER(COALESCE(title, '')) LIKE %s THEN {base + 4}",
-                    f"WHEN LOWER(COALESCE(author, '')) LIKE %s THEN {base + 5}",
+                    f"WHEN LOWER(TRIM(COALESCE(NULLIF(primary_genre, ''), NULLIF(genre, ''), '')))=%s THEN {base}",
+                    f"WHEN LOWER(TRIM(COALESCE(NULLIF(secondary_genre, ''), '')))=%s THEN {base + 1}",
+                    f"WHEN LOWER(COALESCE(NULLIF(primary_genre, ''), NULLIF(genre, ''), '')) LIKE %s THEN {base + 2}",
+                    f"WHEN LOWER(COALESCE(secondary_genre, '')) LIKE %s THEN {base + 3}",
+                    f"WHEN LOWER(TRIM(COALESCE(title, '')))=%s THEN {base + 4}",
+                    f"WHEN LOWER(COALESCE(title, '')) LIKE %s THEN {base + 5}",
+                    f"WHEN LOWER(COALESCE(author, '')) LIKE %s THEN {base + 6}",
+                    f"WHEN LOWER(COALESCE(title, '')) LIKE %s THEN {base + 7}",
                 ])
                 rank_params.extend([
-                    term, f"{term}%", term, f"%{term}%",
-                    f"%{term}%", f"%{term}%",
+                    term, term, f"%{term}%", f"%{term}%",
+                    term, f"{term}%", f"%{term}%", f"%{term}%",
                 ])
             order_by = (
                 "CASE " + " ".join(rank_clauses) + " ELSE 999 END, "
@@ -4414,7 +4419,7 @@ def search_stories(
             f"""
             SELECT id, user_id, title, author, description, cover_path, accent_hex,
                    status_text, rating, genre, COALESCE(language, '') AS language,
-                   COALESCE(primary_genre, genre) AS primary_genre,
+                   COALESCE(NULLIF(primary_genre, ''), genre) AS primary_genre,
                    COALESCE(secondary_genre, '') AS secondary_genre,
                    COALESCE(is_completed, 0) AS is_completed,
                    COALESCE(view_count, 0) AS view_count,
@@ -5413,7 +5418,7 @@ def get_my_reading_stats(user: dict[str, Any] = Depends(require_user)):
     try:
         rows = fetch_all(
             """
-            SELECT COALESCE(b.primary_genre, b.genre, 'General') AS g, COUNT(*) AS c
+            SELECT COALESCE(NULLIF(b.primary_genre, ''), NULLIF(b.genre, ''), 'General') AS g, COUNT(*) AS c
             FROM library_entries le
             JOIN books b ON b.id = le.book_id
             WHERE le.user_id=%s
@@ -6241,6 +6246,7 @@ def get_writer_stories(user: dict[str, Any] = Depends(require_user)):
         """
         SELECT id, user_id, title, author, description, genre, status_text,
                      cover_path, accent_hex, content_warnings, audience, language, rating,
+                     COALESCE(view_count, 0) AS view_count,
                              (SELECT MAX(c.updated_at) FROM chapters c WHERE c.story_id=books.id) AS last_updated_at,
                              (SELECT COUNT(*) FROM chapters c
                                 WHERE c.story_id=books.id
@@ -6304,6 +6310,9 @@ def get_writer_stories(user: dict[str, Any] = Depends(require_user)):
                 "is_completed": int(st_low in ("completed", "complete", "finished")),
                 "cta_label": "Read now",
                 "rating": float(_row_get(row, "rating") or 0),
+                "view_count": int(_row_get(row, "view_count") or 0),
+                "views": int(_row_get(row, "view_count") or 0),
+                "read_count": int(_row_get(row, "view_count") or 0),
                 "tags": [],
                 "likes_count": 0,
                 "reviews_count": 0,

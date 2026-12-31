@@ -9,6 +9,8 @@ import "./home-inkitt.css";
 import "./responsive.css";
 import "./fixes.css";
 import "./fixes-dec29.css";
+import "./fixes-dec30.css";
+import "./fixes-dec30-b.css";
 
 // Never let the browser restore a previous scroll position on page loads.
 if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";

@@ -1,0 +1,378 @@
+/* =====================================================================
+   Dec 30 audit fixes (part 1): login, header, story detail, shelves,
+   reviews page.
+   ===================================================================== */
+
+/* ---------- 1. Login: fit common laptop screens, always scrollable,
+   clearly visible input borders. Layout stays a single page. ---------- */
+html:has(body.login-page-mode),
+body.login-page-mode { overflow-y: auto !important; }
+body.login-page-mode .main { overflow: visible !important; padding: 0 !important; }
+:root body .main .ws-auth { padding: clamp(10px, 1.8vw, 24px) !important; }
+:root body .main .ws-auth__shell { min-height: min(620px, calc(100dvh - 32px)) !important; }
+:root body .main .ws-auth__hero { min-height: 480px !important; }
+:root body .main .ws-auth__panel { padding: 10px 34px 18px !important; }
+:root body .main .ws-auth__panel-inner { padding: 2px 0 4px !important; justify-content: center !important; }
+:root body .main .ws-auth__logo-wrap { height: 54px !important; margin-bottom: 8px !important; }
+:root body .main .ws-auth__leaves svg { width: 120px !important; height: 54px !important; }
+:root body .main .ws-auth__logo { width: 46px !important; height: 46px !important; font-size: 1.25rem !important; }
+:root body .main .ws-auth__heading { font-size: 1.55rem !important; }
+:root body .main .ws-auth__lede { margin: 5px 0 14px !important; font-size: .86rem !important; }
+:root body .main .ws-auth__form { gap: 9px !important; }
+:root body .main.main .ws-auth.ws-auth .ws-auth__input-wrap.ws-auth__input-wrap input,
+:root body .main.main .ws-auth.ws-auth .ws-auth__input-wrap.ws-auth__input-wrap select {
+  min-height: 46px !important;
+  border: 1.5px solid #93a69d !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  color: #111827 !important;
+  box-shadow: inset 0 1px 2px rgba(13, 25, 20, .04) !important;
+  -webkit-text-fill-color: #111827 !important;
+}
+:root body .main.main .ws-auth.ws-auth .ws-auth__input-wrap.ws-auth__input-wrap input::placeholder { color: #7c8a84 !important; opacity: 1 !important; }
+:root body .main.main .ws-auth.ws-auth .ws-auth__input-wrap.ws-auth__input-wrap input:focus,
+:root body .main.main .ws-auth.ws-auth .ws-auth__input-wrap.ws-auth__input-wrap select:focus {
+  border-color: #16785f !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(22, 120, 95, .16) !important;
+}
+:root[data-theme="dark"] body .main.main .ws-auth.ws-auth .ws-auth__input-wrap.ws-auth__input-wrap input,
+:root[data-theme="dark"] body .main.main .ws-auth.ws-auth .ws-auth__input-wrap.ws-auth__input-wrap select {
+  border-color: #587065 !important;
+  background: #1a2621 !important;
+  color: #f5f5f5 !important;
+  -webkit-text-fill-color: #f5f5f5 !important;
+}
+:root[data-theme="dark"] body .main.main .ws-auth.ws-auth .ws-auth__input-wrap.ws-auth__input-wrap input:focus,
+:root[data-theme="dark"] body .main.main .ws-auth.ws-auth .ws-auth__input-wrap.ws-auth__input-wrap select:focus {
+  border-color: #58c79f !important;
+  box-shadow: 0 0 0 3px rgba(88, 199, 159, .18) !important;
+}
+:root body .main .ws-auth__submit { min-height: 46px !important; margin-top: 2px !important; }
+:root body .main .ws-auth__row { gap: 8px !important; }
+:root body .main .ws-auth__meta-row { margin: 0 0 2px !important; }
+:root body .main .ws-auth__divider { margin: 12px 0 10px !important; }
+:root body .main .ws-auth__social { gap: 8px !important; }
+:root body .main .ws-auth__social-btn,
+:root body .main .ws-auth__google-custom,
+:root body .main .ws-auth__google-slot { min-height: 44px !important; }
+:root body .main .ws-auth__google-hidden .google-signin-inline,
+:root body .main .ws-auth__google-hidden .google-btn-wrap,
+:root body .main .ws-auth__google-hidden .google-btn-host { height: 44px !important; }
+:root body .main .ws-auth__switch { margin: 12px 0 0 !important; font-size: .84rem !important; }
+@media (max-width: 960px) {
+  :root body .main .ws-auth { padding: 0 !important; }
+  :root body .main .ws-auth__shell {
+    grid-template-columns: 1fr !important;
+    min-height: 100dvh !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  :root body .main .ws-auth__hero { min-height: 170px !important; }
+  :root body .main .ws-auth__hero-content { padding: 16px 20px 14px !important; }
+  :root body .main .ws-auth__hero-copy { margin: 8px 0 0 !important; justify-content: flex-start !important; }
+  :root body .main .ws-auth__hero-title { font-size: clamp(1.5rem, 6.2vw, 2rem) !important; }
+  :root body .main .ws-auth__hero-sub { margin-top: 6px !important; font-size: .88rem !important; }
+  :root body .main .ws-auth__panel { padding: 8px 18px 20px !important; }
+  :root body .main .ws-auth__panel-inner { justify-content: flex-start !important; padding: 0 !important; }
+  :root body .main .ws-auth__logo-wrap { height: 46px !important; margin-bottom: 6px !important; }
+  :root body .main .ws-auth__leaves svg { width: 104px !important; height: 46px !important; }
+  :root body .main .ws-auth__logo { width: 40px !important; height: 40px !important; font-size: 1.12rem !important; }
+  :root body .main .ws-auth__heading { font-size: 1.42rem !important; }
+  :root body .main .ws-auth__lede { margin: 4px 0 12px !important; font-size: .82rem !important; }
+  :root body .main .ws-auth__row { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 400px) {
+  :root body .main .ws-auth__hero { min-height: 150px !important; }
+  :root body .main .ws-auth__hero-title { font-size: 1.42rem !important; }
+  :root body .main .ws-auth__panel { padding: 6px 14px 16px !important; }
+  :root body .main .ws-auth__heading { font-size: 1.3rem !important; }
+}
+
+/* ---------- 3. Guest header: Search, Sign in, Sign up all fit and never
+   overlap at laptop/desktop widths. ---------- */
+@media (min-width: 1121px) {
+  :root body #root .site-header.site-header--pro .header-search.desktop-only {
+    position: static !important;
+    left: auto !important;
+    transform: none !important;
+    display: flex !important;
+    flex: 1 1 160px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 420px !important;
+    margin: 0 auto !important;
+  }
+  :root body #root .site-header.site-header--pro .header-actions {
+    flex: 0 0 auto !important;
+    margin-left: 0 !important;
+    gap: 6px !important;
+  }
+  :root body #root .site-header.site-header--pro .header-auth-desktop {
+    display: flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    gap: 6px !important;
+  }
+  :root body #root .site-header.site-header--pro .header-auth-desktop .landing-auth-btn {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+  :root body #root .site-header.site-header--pro .nav-links { flex: 0 0 auto !important; }
+}
+@media (max-width: 1250px) and (min-width: 1121px) {
+  :root body #root .site-header.site-header--pro .header-bar { gap: 8px !important; padding-inline: 14px !important; }
+  :root body #root .site-header.site-header--pro .nav-links > a,
+  :root body #root .site-header.site-header--pro .nav-dropdown-btn { padding-inline: 9px !important; font-size: .8rem !important; }
+  :root body #root .site-header.site-header--pro .header-search.desktop-only select { width: 50px !important; flex-basis: 50px !important; }
+  :root body #root .site-header.site-header--pro .header-search.desktop-only input { font-size: .74rem !important; }
+  :root body #root .site-header.site-header--pro .header-auth-desktop .landing-auth-btn { padding-inline: 10px !important; font-size: .78rem !important; }
+}
+@media (max-width: 1120px) {
+  .site-header--pro .nav-auth.mobile-only {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .site-header--pro .nav-auth.mobile-only .landing-auth-btn {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: center;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- 2 & 4 & 6. Story detail: real author photo, uniform pills,
+   unclipped title. ---------- */
+.story-detail-avatar,
+.story-detail-author-avatar { overflow: hidden !important; padding: 0 !important; }
+.story-detail-avatar img,
+.story-detail-author-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+:root body .main .story-detail-hero .story-detail-tags { align-items: center !important; }
+:root body .main .story-detail-hero .story-detail-tags > *,
+:root body .main .story-detail-tags > * {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 28px !important;
+  padding: 4px 12px !important;
+  border: 1px solid rgba(255, 255, 255, .38) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .08) !important;
+  color: #F5F7F5 !important;
+  -webkit-text-fill-color: #F5F7F5 !important;
+  font-size: .74rem !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+}
+:root body .main .story-detail-hero .story-detail-tags > .story-detail-meta::before { display: none !important; content: none !important; }
+:root body .main .story-detail-hero .story-detail-tags > *:hover {
+  border-color: rgba(255, 255, 255, .7) !important;
+  background: rgba(255, 255, 255, .16) !important;
+}
+@media (max-width: 480px) {
+  :root body .main .story-detail-hero .story-detail-tags > *,
+  :root body .main .story-detail-tags > * { min-height: 24px !important; padding: 3px 9px !important; font-size: .66rem !important; }
+}
+:root body .main .story-detail-intro h1 {
+  display: block !important;
+  max-height: none !important;
+  margin-top: 10px !important;
+  margin-bottom: 10px !important;
+  padding-bottom: .06em !important;
+  overflow: visible !important;
+  font-size: clamp(1.75rem, 3.4vw, 3.05rem) !important;
+  line-height: 1.12 !important;
+  letter-spacing: -.03em !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  -webkit-line-clamp: unset !important;
+  -webkit-box-orient: initial !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+}
+@media (max-width: 760px) {
+  :root body .main .story-detail-intro h1 { font-size: clamp(1.4rem, 5.6vw, 2rem) !important; }
+}
+
+/* ---------- 5 & 7. Chapter "Browse stories" + reviews recommendations:
+   full page width, home card size, arrows at cover-mid (not on covers). ---------- */
+.recommendations-shelf { width: 100% !important; max-width: none !important; margin: 20px auto 8px !important; }
+.recommendations-shelf.recommendations-shelf--compact {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 20px auto 8px !important;
+  padding: 0 0 10px !important;
+  box-sizing: border-box !important;
+}
+.recommendations-shelf .shelf-inner,
+.recommendations-shelf--compact .shelf-inner {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding-inline: clamp(16px, 2.4vw, 32px) !important;
+  box-sizing: border-box !important;
+}
+.recommendations-shelf .shelf-header {
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+}
+.recommendations-shelf .shelf-header h2 {
+  color: var(--site-ink, #14231d) !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: clamp(1.35rem, 2vw, 1.8rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -.02em !important;
+}
+.recommendations-shelf .shelf-track-wrap { position: relative; }
+.recommendations-shelf .arrow-carousel,
+.story-home-card-rail.arrow-carousel { position: relative; }
+.recommendations-shelf .arrow-carousel-control,
+.story-review-recommendations .arrow-carousel-control,
+.story-home-card-rail .arrow-carousel-control {
+  top: 117px !important;
+  z-index: 4 !important;
+  width: 40px !important;
+  height: 40px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  color: #171717 !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .2) !important;
+  transform: translateY(-50%) !important;
+}
+.recommendations-shelf .arrow-carousel-control svg,
+.story-review-recommendations .arrow-carousel-control svg,
+.story-home-card-rail .arrow-carousel-control svg { width: 18px !important; height: 18px !important; }
+.recommendations-shelf .arrow-carousel-control--previous,
+.story-review-recommendations .arrow-carousel-control--previous,
+.story-home-card-rail .arrow-carousel-control--previous { left: 7px !important; }
+.recommendations-shelf .arrow-carousel-control--next,
+.story-review-recommendations .arrow-carousel-control--next,
+.story-home-card-rail .arrow-carousel-control--next { right: 7px !important; }
+.recommendations-shelf .arrow-carousel-control:disabled,
+.story-review-recommendations .arrow-carousel-control:disabled,
+.story-home-card-rail .arrow-carousel-control:disabled { display: none !important; }
+@media (max-width: 639px) {
+  .recommendations-shelf .arrow-carousel-control,
+  .story-review-recommendations .arrow-carousel-control,
+  .story-home-card-rail .arrow-carousel-control { top: 81px !important; width: 34px !important; height: 34px !important; }
+  .recommendations-shelf .arrow-carousel-control svg,
+  .story-review-recommendations .arrow-carousel-control svg,
+  .story-home-card-rail .arrow-carousel-control svg { width: 15px !important; height: 15px !important; }
+  .recommendations-shelf .shelf-inner,
+  .recommendations-shelf--compact .shelf-inner { padding-inline: 16px !important; }
+}
+
+/* Reviews page: slightly more compact; full-width recommendation rail;
+   light theme gets a light header, dark theme keeps the dark header. */
+.story-reviews-page .story-review-hero-inner { width: min(calc(100% - 48px), 1120px) !important; padding: 18px 0 30px !important; }
+.story-reviews-page .story-review-showcase {
+  max-width: 920px !important;
+  grid-template-columns: clamp(140px, 15vw, 190px) minmax(0, 1fr) !important;
+  gap: clamp(20px, 3.5vw, 44px) !important;
+  margin-top: 22px !important;
+}
+.story-reviews-page .story-review-story-info h1 { margin: 9px 0 6px !important; font-size: clamp(1.85rem, 4vw, 2.9rem) !important; }
+.story-reviews-page .story-review-hero-rating { margin-top: 15px !important; }
+.story-reviews-page .story-review-hero-stats { margin-top: 9px !important; }
+.story-reviews-page .story-review-hero-actions { margin-top: 17px !important; }
+.story-reviews-page .story-reviews-content { width: min(calc(100% - 48px), 1120px) !important; }
+.story-reviews-page .story-review-analytics { margin-top: 24px !important; padding: 18px 22px !important; gap: 16px 26px !important; }
+.story-reviews-page .story-review-list-section { margin-top: 30px !important; }
+.story-reviews-page .story-review-card { padding: 14px 15px 11px !important; }
+.story-reviews-page .story-review-card-rating { margin-top: 11px !important; }
+.story-reviews-page .story-review-recommendations {
+  width: 100vw !important;
+  max-width: none !important;
+  margin: 34px calc(50% - 50vw) 0 !important;
+  padding: 0 clamp(16px, 2.4vw, 32px) 8px !important;
+  box-sizing: border-box !important;
+}
+.story-reviews-page .story-review-recommendation-track { padding: 0 0 12px !important; margin: 0 !important; width: 100% !important; }
+.story-reviews-page .story-review-recommendations-heading { margin-bottom: 14px !important; }
+@media (max-width: 680px) {
+  .story-reviews-page .story-review-hero-inner,
+  .story-reviews-page .story-reviews-content { width: calc(100% - 30px) !important; padding-bottom: 22px !important; }
+  .story-reviews-page .story-reviews-content { padding-bottom: 0 !important; }
+  .story-reviews-page .story-review-showcase { grid-template-columns: 96px minmax(0, 1fr) !important; gap: 14px !important; margin-top: 16px !important; }
+  .story-reviews-page .story-review-hero-actions { margin-left: 0 !important; grid-column: 1 / -1 !important; }
+  .story-reviews-page .story-review-analytics { padding: 15px 14px !important; gap: 14px !important; }
+  .story-reviews-page .story-review-recommendations { padding-inline: 16px !important; margin-top: 26px !important; }
+}
+
+/* Light theme reviews header + hero text/buttons. */
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero {
+  border-bottom-color: #e2e8e4 !important;
+  background: linear-gradient(125deg, #ffffff, #f2f8f5 72%) !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero-backdrop { opacity: .08 !important; filter: blur(30px) saturate(.8) !important; }
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero-shade {
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, .97) 0%, rgba(248, 252, 250, .92) 55%, rgba(240, 247, 243, .84) 100%),
+    linear-gradient(0deg, #ffffff 0%, transparent 58%) !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero :is(h1, .story-review-hero-score, .story-review-hero-stats strong) {
+  color: #14231d !important;
+  -webkit-text-fill-color: #14231d !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero :is(.story-review-back, .story-review-author, .story-review-author span, .story-review-rating-copy, .story-review-hero-stats) {
+  color: #4b5b52 !important;
+  -webkit-text-fill-color: #4b5b52 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero .story-review-eyebrow {
+  color: #145A43 !important;
+  -webkit-text-fill-color: #145A43 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero .story-review-genres > a,
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero .story-review-status {
+  border-color: rgba(20, 90, 67, .22) !important;
+  background: #f2f8f5 !important;
+  color: #145A43 !important;
+  -webkit-text-fill-color: #145A43 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero .story-review-hero-stars {
+  color: #e0a91b !important;
+  -webkit-text-fill-color: #e0a91b !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero .story-review-hero-stars i {
+  color: #c2ccc6 !important;
+  -webkit-text-fill-color: #c2ccc6 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero .story-review-button {
+  border-color: #d1dfd7 !important;
+  background: #ffffff !important;
+  color: #14231d !important;
+  -webkit-text-fill-color: #14231d !important;
+  box-shadow: 0 4px 12px rgba(16, 35, 26, .06) !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero .story-review-button:hover:not(:disabled) {
+  border-color: #145A43 !important;
+  background: #f2f8f5 !important;
+  color: #145A43 !important;
+  -webkit-text-fill-color: #145A43 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero .story-review-button--primary {
+  border-color: #145A43 !important;
+  background: #145A43 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-hero .story-review-button.is-active {
+  border-color: #145A43 !important;
+  color: #145A43 !important;
+  -webkit-text-fill-color: #145A43 !important;
+}
+:root:not([data-theme="dark"]) .story-reviews-page .story-review-cover { border-color: #e2e8e4 !important; box-shadow: 0 18px 42px rgba(13, 38, 27, .16) !important; }

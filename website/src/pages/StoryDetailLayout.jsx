@@ -52,7 +52,10 @@ export default function StoryDetailLayout({
   }, [reportOpen, authorOpen, listOpen]);
   const cover = resolveAssetUrl(book.cover_path || book.coverPath || "");
   const [coverFailed, setCoverFailed] = useState(false);
+  const [authorAvatarFailed, setAuthorAvatarFailed] = useState(false);
   const displayCover = cover && !coverFailed;
+  const authorPhotoRaw = book.author_photo_url || book.author_photo || book.author_avatar_url || book.author_avatar || book.user_photo_url || book.photo_url || "";
+  const authorPhoto = authorPhotoRaw && !authorAvatarFailed ? resolveAssetUrl(authorPhotoRaw) : "";
   const genres = [...new Set([book.primary_genre, book.secondary_genre, book.genre].filter(Boolean))];
   const storySlug = String(book.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
   const canonicalStoryPath = storySlug ? `/stories/${id}/${storySlug}` : `/stories/${id}`;
@@ -143,7 +146,9 @@ export default function StoryDetailLayout({
             <h1>{book.title}</h1>
             <div className="story-detail-author-row">
               <button type="button" className="story-detail-avatar" onClick={onOpenAuthor} aria-label={"About " + (book.author || "the author")}>
-                {(book.author || "A").slice(0, 1).toUpperCase()}
+                {authorPhoto
+                  ? <img className="story-detail-avatar-img" src={authorPhoto} alt="" loading="lazy" decoding="async" onError={() => setAuthorAvatarFailed(true)} />
+                  : (book.author || "A").slice(0, 1).toUpperCase()}
               </button>
               <span>by <button type="button" className="story-detail-author-link" onClick={onOpenAuthor}>{book.author || "Unknown author"}</button></span>
               <button type="button" className="story-detail-follow" onClick={onFollow}>{following ? "Following" : "Follow author"}</button>
@@ -282,7 +287,7 @@ export default function StoryDetailLayout({
         <aside className="story-detail-sidebar">
           <section className="story-detail-card story-detail-author-card">
             <span className="story-detail-eyebrow">MEET THE AUTHOR</span>
-            <div className="story-detail-author-profile"><span className="story-detail-author-avatar">{(book.author || "A").slice(0, 1).toUpperCase()}</span><div><strong>{book.author || "Unknown author"}</strong><small>Storyteller</small></div></div>
+            <div className="story-detail-author-profile"><span className="story-detail-author-avatar">{authorPhoto ? <img className="story-detail-avatar-img" src={authorPhoto} alt="" loading="lazy" decoding="async" onError={() => setAuthorAvatarFailed(true)} /> : (book.author || "A").slice(0, 1).toUpperCase()}</span><div><strong>{book.author || "Unknown author"}</strong><small>Storyteller</small></div></div>
             <p>Explore more stories and updates from this author.</p>
             <div className="story-detail-author-actions">{(book.author_id || book.user_id) ? <Link to={"/authors/" + (book.author_id || book.user_id)}>View profile</Link> : null}</div>
           </section>
@@ -300,7 +305,7 @@ export default function StoryDetailLayout({
 
       {authorOpen ? <div className="story-detail-modal-backdrop" onClick={onCloseAuthor}><section className="story-detail-modal" role="dialog" aria-modal="true" aria-labelledby="story-author-modal-title" onClick={(event) => event.stopPropagation()}>
         <div className="story-detail-modal-heading"><h2 id="story-author-modal-title">About the author</h2><button type="button" onClick={onCloseAuthor} aria-label="Close">×</button></div>
-        <div className="story-detail-author-profile"><span className="story-detail-author-avatar">{(book.author || "A").slice(0, 1).toUpperCase()}</span><div><strong>{book.author || "Unknown author"}</strong><small>Writer on Wingsaga</small></div></div>
+        <div className="story-detail-author-profile"><span className="story-detail-author-avatar">{authorPhoto ? <img className="story-detail-avatar-img" src={authorPhoto} alt="" loading="lazy" decoding="async" onError={() => setAuthorAvatarFailed(true)} /> : (book.author || "A").slice(0, 1).toUpperCase()}</span><div><strong>{book.author || "Unknown author"}</strong><small>Writer on Wingsaga</small></div></div>
         <p>Follow this author to keep up with new stories and chapters.</p>
         <div className="story-detail-author-actions"><button type="button" onClick={onFollow}>{following ? "Following" : "Follow author"}</button>{(book.author_id || book.user_id) ? <Link to={"/authors/" + (book.author_id || book.user_id)} onClick={onCloseAuthor}>View profile</Link> : null}</div>
       </section></div> : null}
