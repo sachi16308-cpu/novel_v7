@@ -195,6 +195,18 @@ export default function App() {
     setGuestSession(isGuestUser(user));
   }, [user]);
 
+  // Apply the saved colour theme on every route, including focus workspaces
+  // (chapter reader, editor) where the site header is not rendered.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("nh-theme") === "dark" ? "dark" : "light";
+      document.documentElement.dataset.theme = saved;
+      document.documentElement.style.colorScheme = saved;
+    } catch {
+      // Ignore unavailable storage; default light theme still applies.
+    }
+  }, []);
+
   useEffect(() => {
     document.body.classList.toggle("focus-workspace", focusWorkspace);
     document.body.classList.toggle("guest-landing-mode", guestLanding);

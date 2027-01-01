@@ -1,0 +1,668 @@
+/* ==========================================================================
+   Wingsaga — Light / Dark colour fix patch
+   --------------------------------------------------------------------------
+   HOW TO USE
+   1. Save as website/src/colour-fix.css
+   2. Import it LAST in the app entry (after professional-theme.css,
+      site-design.css, styles.css, fixes.css, fixes-dec29.css), e.g.:
+          import "./colour-fix.css";
+      Last import wins, so this file becomes the single source of truth
+      for colour without editing the 47k lines of older CSS.
+   3. Long term: delete the duplicate token blocks in the old files and
+      keep only this token set. Do not add new hardcoded colours —
+      always use a --ws-* token below.
+
+   WHAT IT FIXES (Dec 30 colour audit)
+   - White-on-white hero / headings in light mode
+   - Muted text below WCAG AA (was #777 = 4.48:1, #8A909B = 3.08:1)
+   - Yellow #F4CC2F views/stars invisible on white (1.55:1)
+   - Purple #7C4DFF brand clash vs green #16785F
+   - Black-on-black rating badge, dark-on-dark "Browse all"
+   - Two card themes (purple pills on chapter rail, grey on homepage)
+   - Dark reviews/story header leaking into light mode
+   - Borderless login/Write inputs on white
+   - Translucent header ghosting, white cards leaking into dark mode
+
+   Contrast targets: body/muted text >= 4.5:1 (AA), large text >= 3:1.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. TOKENS — the ONLY colour definitions. Green brand only, no purple.
+   -------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* Brand (green, matches logo) */
+  --ws-brand:        #0F6B54;  /* buttons/links on light: 6.4:1 on white */
+  --ws-brand-strong: #0A5240;  /* hover / pressed */
+  --ws-brand-soft:   #E3F2EC;  /* pill / chip background on light */
+  --ws-on-brand:     #FFFFFF;  /* text on brand buttons */
+
+  /* Surfaces */
+  --ws-bg:      #FFFFFF;
+  --ws-surface: #F4F7F5;
+  --ws-card:    #FFFFFF;
+  --ws-raised:  #EDF2EF;
+  --ws-nav:     #FFFFFF;
+  --ws-line:    #D5DFD9;
+
+  /* Text */
+  --ws-ink:   #182420;  /* 16.0:1 on white */
+  --ws-muted: #45554C;  /*  7.9:1 on white  (was #777, 4.48:1) */
+  --ws-faint: #5C6D63;  /*  5.5:1 on white  (was #8A909B, 3.08:1) */
+
+  /* Accents — yellow only ever sits on dark, never on white */
+  --ws-star:      #9A6B00;  /* stars/views on light: 4.7:1 on white */
+  --ws-star-dark: #F4CC2F;  /* stars on dark surfaces / covers only */
+  --ws-danger:    #B3261E;
+  --ws-focus:     #0F6B54;
+
+  /* Hero: text always on a dark scrim, in BOTH modes */
+  --ws-hero-scrim: linear-gradient(90deg,
+                     rgba(6, 26, 20, .88) 0%,
+                     rgba(6, 26, 20, .72) 55%,
+                     rgba(6, 26, 20, .35) 100%);
+  --ws-hero-ink:   #FFFFFF;
+  --ws-hero-muted: rgba(255, 255, 255, .88);
+
+  /* Rating badge: dark chip, white number — readable on any cover */
+  --ws-badge-bg:  rgba(10, 24, 19, .88);
+  --ws-badge-ink: #FFFFFF;
+
+  --ws-shadow: 0 2px 10px rgba(16, 42, 33, .10);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ws-brand:        #2FA98A;  /* 6.1:1 on dark bg */
+  --ws-brand-strong: #5FD3B3;  /* links / hover text on dark */
+  --ws-brand-soft:   #17352B;
+  --ws-on-brand:     #06231B;  /* dark text on bright green button */
+
+  --ws-bg:      #0D1914;
+  --ws-surface: #14221B;
+  --ws-card:    #17261E;
+  --ws-raised:  #1D3026;
+  --ws-nav:     #101E17;
+  --ws-line:    #2C4036;
+
+  --ws-ink:   #F2F6F3;  /* 16.5:1 */
+  --ws-muted: #BCC9C1;  /* 10.5:1 (was #929792, ~5.5:1) */
+  --ws-faint: #9DB0A4;  /*  7.9:1 */
+
+  --ws-star:      #F4CC2F;  /* yellow is fine on dark */
+  --ws-star-dark: #F4CC2F;
+  --ws-danger:    #FF9D94;
+  --ws-focus:     #5FD3B3;
+
+  --ws-badge-bg:  rgba(6, 18, 14, .90);
+  --ws-badge-ink: #FFFFFF;
+
+  --ws-shadow: 0 2px 10px rgba(0, 0, 0, .45);
+}
+
+/* --------------------------------------------------------------------------
+   2. LEGACY ALIASES — point every old variable name at the new tokens,
+      so the existing 47k lines of CSS follow this palette automatically.
+      (This also kills the purple: --site-brand was redefined to #7C4DFF.)
+   -------------------------------------------------------------------------- */
+:root:not([data-theme="dark"]),
+:root[data-theme="dark"] {
+  --site-bg:           var(--ws-bg);
+  --site-nav:          var(--ws-nav);
+  --site-surface:      var(--ws-surface);
+  --site-card:         var(--ws-card);
+  --site-raised:       var(--ws-raised);
+  --site-line:         var(--ws-line);
+  --site-ink:          var(--ws-ink);
+  --site-muted:        var(--ws-muted);
+  --site-faint:        var(--ws-faint);
+  --site-brand:        var(--ws-brand);
+  --site-brand-strong: var(--ws-brand-strong);
+  --site-brand-light:  var(--ws-brand-strong);
+  --site-shadow:       var(--ws-shadow);
+  --site-accent:       var(--ws-brand);
+  --site-accent-bright: var(--ws-brand);
+  --site-accent-soft:  var(--ws-brand-soft);
+  --site-accent-line:  var(--ws-line);
+
+  --bg:          var(--ws-bg);
+  --bg-soft:     var(--ws-surface);
+  --bg-card:     var(--ws-card);
+  --bg-elevated: var(--ws-raised);
+  --border:      var(--ws-line);
+  --text:        var(--ws-ink);
+  --text-muted:  var(--ws-muted);
+  --text-faint:  var(--ws-faint);
+  --brand:       var(--ws-brand);
+  --brand-hover: var(--ws-brand-strong);
+
+  --library-bg:    var(--ws-bg);
+  --library-panel: var(--ws-card);
+  --library-text:  var(--ws-ink);
+  --library-muted: var(--ws-muted);
+  --library-line:  var(--ws-line);
+  --library-green: var(--ws-brand);
+}
+
+/* --------------------------------------------------------------------------
+   3. BASE — page, headings, links, focus. No white-on-white, ever.
+   -------------------------------------------------------------------------- */
+html, body {
+  background: var(--ws-bg) !important;
+  color: var(--ws-ink) !important;
+}
+h1, h2, h3, h4, h5, h6 { color: var(--ws-ink); }
+p, li, td, th, label { color: inherit; }
+small, .muted, .text-muted, [class*="-muted"], [class*="-meta"],
+[class*="-subtitle"], [class*="-caption"] { color: var(--ws-muted); }
+a { color: var(--ws-brand); }
+a:hover { color: var(--ws-brand-strong); }
+:focus-visible {
+  outline: 2px solid var(--ws-focus) !important;
+  outline-offset: 2px;
+}
+::selection { background: var(--ws-brand-soft); color: var(--ws-ink); }
+
+/* --------------------------------------------------------------------------
+   4. HEADER — opaque in both modes (no ghosting), readable nav.
+   -------------------------------------------------------------------------- */
+.site-header,
+.site-header.site-header--pro,
+.site-header.site-header--home {
+  background: var(--ws-nav) !important;
+  color: var(--ws-ink) !important;
+  border-bottom: 1px solid var(--ws-line);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.site-header :is(a, button, .nav-dropdown-btn) { color: var(--ws-ink); }
+.site-header :is(a, button):hover,
+.site-header .nav-dropdown-btn.active { color: var(--ws-brand); }
+.site-header :is(.header-notification-menu, .header-more-menu,
+                .header-write-dropdown, .search-history-menu) {
+  background: var(--ws-card) !important;
+  color: var(--ws-ink) !important;
+  border: 1px solid var(--ws-line);
+  box-shadow: var(--ws-shadow);
+}
+/* Drawer: solid surface, no diagonal clipping of the heading */
+.nav-links.open {
+  background: var(--ws-nav) !important;
+  color: var(--ws-ink) !important;
+}
+.nav-links.open :is(a, button, h2, h3, p, span) { color: var(--ws-ink); }
+
+/* --------------------------------------------------------------------------
+   5. HERO — white text ONLY on the dark scrim, both modes.
+      Fixes the invisible hero title/byline/description.
+   -------------------------------------------------------------------------- */
+.discovery-hero, .genre-explorer-hero, .community-hero,
+.contest-hero, .audio-hero { position: relative; }
+.discovery-hero::before, .genre-explorer-hero::before,
+.community-hero::before, .contest-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ws-hero-scrim);
+  pointer-events: none;
+}
+.discovery-hero-copy, .discovery-hero :is(h1, h2, p),
+.genre-explorer-hero :is(h1, h2, p),
+[class*="hero-copy"], [class*="hero-title"] {
+  position: relative;
+  color: var(--ws-hero-ink) !important;
+  -webkit-text-fill-color: var(--ws-hero-ink);
+}
+.discovery-hero-byline, .discovery-hero-description,
+.discovery-hero-facts, [class*="hero-byline"], [class*="hero-description"] {
+  color: var(--ws-hero-muted) !important;
+  -webkit-text-fill-color: var(--ws-hero-muted);
+}
+.discovery-hero-controls button {
+  background: rgba(6, 26, 20, .65) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 50%;            /* round, not oval */
+  aspect-ratio: 1 / 1;
+}
+
+/* --------------------------------------------------------------------------
+   6. CARDS — ONE card theme everywhere (home, story, chapter, genre,
+      search, profile). Kills purple pills / yellow views mismatch.
+   -------------------------------------------------------------------------- */
+.book-card, .genre-story-card, .continue-reading-card,
+.author-search-card, .discovery-tag-card, .content-card,
+.chapter-card, .comment-card, .card, .card-panel {
+  background: var(--ws-card) !important;
+  color: var(--ws-ink) !important;
+  border: 1px solid var(--ws-line);
+  box-shadow: var(--ws-shadow);
+}
+.book-card :is(h3, h4, a), .genre-story-card :is(h3, h4, a),
+.card-title { color: var(--ws-ink) !important; }
+.book-card-stats, .book-card [class*="views"], .book-card [class*="reads"],
+.genre-story-card [class*="views"], [class*="-stats"] {
+  color: var(--ws-muted) !important;   /* never yellow on light */
+}
+/* Genre / tag pills: same soft-green pill on every rail */
+.genre-pill, .book-tag-chip, [class*="-pill"], [class*="tag-chip"] {
+  background: var(--ws-brand-soft) !important;
+  color: var(--ws-brand-strong) !important;
+  border: 1px solid var(--ws-line);
+  border-radius: 999px;
+}
+:root[data-theme="dark"] :is(.genre-pill, .book-tag-chip,
+  [class*="-pill"], [class*="tag-chip"]) { color: var(--ws-brand-strong) !important; }
+
+/* Rating badge + stars: readable in both modes, on any cover */
+.book-rating-badge, .genre-story-rating, .discovery-community-rating,
+[class*="rating-badge"] {
+  background: var(--ws-badge-bg) !important;
+  color: var(--ws-badge-ink) !important;
+  -webkit-text-fill-color: var(--ws-badge-ink);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+[class*="star"], .rating-stars, .stars { color: var(--ws-star) !important; }
+
+/* "Browse all" and rail links: brand colour, never dark-on-dark */
+.discovery-editorial-browse, [class*="browse-all"], [class*="see-all"] {
+  color: var(--ws-brand) !important;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   7. BUTTONS — green only. Purple profile/header buttons become green.
+   -------------------------------------------------------------------------- */
+button, .btn, [class*="-btn"] { color: inherit; }
+.btn-primary, [class*="btn-primary"], .story-action-primary,
+.profile-page button[class*="primary"], .nav-auth a[class*="signup"] {
+  background: var(--ws-brand) !important;
+  color: var(--ws-on-brand) !important;
+  border: 1px solid var(--ws-brand);
+  border-radius: 999px;
+}
+.btn-primary:hover, [class*="btn-primary"]:hover {
+  background: var(--ws-brand-strong) !important;
+}
+.btn-secondary, [class*="btn-secondary"], .story-action-btn {
+  background: var(--ws-card) !important;
+  color: var(--ws-ink) !important;
+  border: 1px solid var(--ws-line);
+  border-radius: 999px;
+}
+
+/* --------------------------------------------------------------------------
+   8. FORMS — visible input borders in light mode (login, Write, search).
+   -------------------------------------------------------------------------- */
+input, textarea, select {
+  background: var(--ws-card) !important;
+  color: var(--ws-ink) !important;
+  border: 1px solid var(--ws-line) !important;
+  border-radius: 10px;
+}
+input::placeholder, textarea::placeholder { color: var(--ws-faint); }
+input:focus, textarea:focus, select:focus {
+  border-color: var(--ws-brand) !important;
+  outline: 2px solid var(--ws-brand-soft);
+}
+
+/* --------------------------------------------------------------------------
+   9. STORY / REVIEWS / PROFILE headers follow the mode:
+      light mode = light header, dark mode = dark header.
+   -------------------------------------------------------------------------- */
+.story-detail-header, .story-reviews-header, .author-public-header,
+.profile-header, [class*="reviews-header"] {
+  background: var(--ws-surface) !important;
+  color: var(--ws-ink) !important;
+}
+.story-detail-header :is(h1, h2, p, span),
+[class*="reviews-header"] :is(h1, h2, p, span) {
+  color: var(--ws-ink) !important;
+  -webkit-text-fill-color: currentColor;
+}
+
+/* --------------------------------------------------------------------------
+   10. FOOTER, DIALOGS, SCROLLBAR — same tokens, both modes.
+   -------------------------------------------------------------------------- */
+footer, .site-footer {
+  background: var(--ws-surface) !important;
+  color: var(--ws-muted) !important;
+  border-top: 1px solid var(--ws-line);
+}
+footer a, .site-footer a { color: var(--ws-muted); }
+footer a:hover, .site-footer a:hover { color: var(--ws-brand); }
+.dialog-card, [role="dialog"], .ws-privacy-dialog {
+  background: var(--ws-card) !important;
+  color: var(--ws-ink) !important;
+  border: 1px solid var(--ws-line);
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ws-surface); }
+::-webkit-scrollbar-thumb {
+  background: var(--ws-line);
+  border: 2px solid var(--ws-surface);
+  border-radius: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   11. DARK-MODE LEAK GUARD — no white surfaces may survive in dark mode.
+   -------------------------------------------------------------------------- */
+:root[data-theme="dark"] :is(.book-card, .genre-story-card, .card,
+  .card-panel, .comment-card, .chapter-card, .dialog-card,
+  .header-notification-menu, .header-more-menu, .search-history-menu) {
+  background: var(--ws-card) !important;
+  color: var(--ws-ink) !important;
+}
+:root[data-theme="dark"] :is(input, textarea, select) {
+  background: var(--ws-surface) !important;
+  color: var(--ws-ink) !important;
+}
+
+/* --------------------------------------------------------------------------
+   12. APP-SPECIFIC OVERRIDES — concrete class names and specificity guards
+   against the older theme layers. Tokens only.
+   -------------------------------------------------------------------------- */
+:root:not([data-theme="dark"]),
+:root[data-theme="dark"] {
+  --site-highlight: var(--ws-star);
+}
+
+/* Login divider readable on white. */
+.ws-auth__divider span { color: var(--ws-muted) !important; }
+
+/* Stars/ratings: amber-brown on light surfaces, yellow on dark surfaces. */
+:root body #root .main :is(.rating-star, .star-rating, .stars, .rating-stars,
+  .story-review-stars, .story-review-hero-stars, .story-review-average-stars) {
+  color: var(--ws-star) !important;
+  -webkit-text-fill-color: var(--ws-star) !important;
+}
+:root[data-theme="dark"] body #root .main :is(.rating-star, .star-rating, .stars, .rating-stars,
+  .story-review-stars, .story-review-hero-stars, .story-review-average-stars) {
+  color: var(--ws-star-dark) !important;
+  -webkit-text-fill-color: var(--ws-star-dark) !important;
+}
+/* Stars that sit on the dark cover badge stay yellow in both modes. */
+:root body #root .main :is(.book-rating-badge, .genre-story-rating, [class*="rating-badge"]) .rating-star {
+  color: var(--ws-star-dark) !important;
+  -webkit-text-fill-color: var(--ws-star-dark) !important;
+}
+
+/* Reviews: old unscoped light colours leaked into dark mode. */
+:root[data-theme="dark"] body #root .main .story-reviews-content .story-review-list-heading h2,
+:root[data-theme="dark"] body #root .main .story-reviews-content .story-review-recommendations-heading h2 {
+  color: var(--ws-ink) !important;
+  -webkit-text-fill-color: var(--ws-ink) !important;
+}
+:root[data-theme="dark"] body #root .main .story-reviews-content .story-review-list-heading p,
+:root[data-theme="dark"] body #root .main .story-reviews-content .story-review-recommendations-heading p {
+  color: var(--ws-muted) !important;
+  -webkit-text-fill-color: var(--ws-muted) !important;
+}
+:root[data-theme="dark"] body #root .main .story-reviews-content .story-review-list-heading h2 > span {
+  border-color: var(--ws-line) !important;
+  color: var(--ws-ink) !important;
+  -webkit-text-fill-color: var(--ws-ink) !important;
+}
+
+/* Story detail hero: light surface in light mode, dark surface stays in dark. */
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero {
+  border-bottom-color: var(--ws-line) !important;
+  background: linear-gradient(125deg, var(--ws-bg), var(--ws-surface) 72%) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero::before {
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, .97) 0%, rgba(248, 252, 250, .92) 55%, rgba(240, 247, 243, .84) 100%),
+    var(--story-cover-image) !important;
+  filter: saturate(.8) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero::after {
+  background: radial-gradient(ellipse at 78% 42%, rgba(20, 90, 67, .08), transparent 50%) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero :is(h1, h2, p, span, small, strong, a, button) {
+  color: var(--ws-ink) !important;
+  -webkit-text-fill-color: var(--ws-ink) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-detail-status {
+  border-color: var(--ws-line) !important;
+  background: var(--ws-brand-soft) !important;
+  color: var(--ws-brand-strong) !important;
+  -webkit-text-fill-color: var(--ws-brand-strong) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-detail-author-link {
+  color: var(--ws-brand) !important;
+  -webkit-text-fill-color: var(--ws-brand) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-detail-follow {
+  border-color: var(--ws-line) !important;
+  background: var(--ws-card) !important;
+  color: var(--ws-brand-strong) !important;
+  -webkit-text-fill-color: var(--ws-brand-strong) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-detail-tags > * {
+  border: 1px solid var(--ws-line) !important;
+  background: var(--ws-brand-soft) !important;
+  color: var(--ws-brand-strong) !important;
+  -webkit-text-fill-color: var(--ws-brand-strong) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-detail-tags > *:hover {
+  border-color: var(--ws-brand) !important;
+  background: var(--ws-raised) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-detail-stats small {
+  color: var(--ws-muted) !important;
+  -webkit-text-fill-color: var(--ws-muted) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-detail-read {
+  border-color: var(--ws-brand) !important;
+  background: var(--ws-brand) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-detail-read :is(strong, small, span) {
+  color: var(--ws-on-brand) !important;
+  -webkit-text-fill-color: var(--ws-on-brand) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-detail-actions :is(.story-detail-secondary, .story-detail-share, .story-detail-review-link) {
+  border-color: var(--ws-line) !important;
+  background: var(--ws-card) !important;
+  color: var(--ws-ink) !important;
+  -webkit-text-fill-color: var(--ws-ink) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-detail-actions :is(.story-detail-secondary, .story-detail-share, .story-detail-review-link):hover {
+  border-color: var(--ws-brand) !important;
+  background: var(--ws-surface) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-owner-tools {
+  border-color: var(--ws-line) !important;
+  background: var(--ws-surface) !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-owner-tools > a,
+:root:not([data-theme="dark"]) body #root .main .story-detail-hero .story-owner-tools > span {
+  color: var(--ws-brand-strong) !important;
+  -webkit-text-fill-color: var(--ws-brand-strong) !important;
+}
+
+/* Dark brand buttons use the dark on-brand ink token for AA contrast. */
+:root[data-theme="dark"] body #root .main :is(.btn-primary, [class*="btn-primary"], .genre-hub-tab.is-active) {
+  color: var(--ws-on-brand) !important;
+  -webkit-text-fill-color: var(--ws-on-brand) !important;
+}
+:root[data-theme="dark"] body #root .main :is(.btn-primary, [class*="btn-primary"], .genre-hub-tab.is-active) :is(span, strong, small) {
+  color: var(--ws-on-brand) !important;
+  -webkit-text-fill-color: var(--ws-on-brand) !important;
+}
+
+/* Restore the review hero backdrop/shade after the hero-relative rule. */
+:root body #root .main .story-review-hero-backdrop,
+:root body #root .main .story-review-hero-shade {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Page cover (SiteChrome): always light text on its dark cover image. */
+:root body #root .main .page-cover-copy h1 {
+  color: var(--ws-hero-ink) !important;
+  -webkit-text-fill-color: var(--ws-hero-ink) !important;
+}
+:root body #root .main .page-cover-copy p,
+:root body #root .main .page-cover-credit {
+  color: var(--ws-hero-muted) !important;
+  -webkit-text-fill-color: var(--ws-hero-muted) !important;
+}
+:root body #root .main .page-cover-eyebrow,
+:root body #root .main .page-cover-orbit {
+  color: var(--ws-hero-muted) !important;
+  -webkit-text-fill-color: var(--ws-hero-muted) !important;
+}
+
+/* Dark hero sections keep white headings/text despite the light-mode global
+   heading rule. */
+:root:not([data-theme="dark"]) body #root .main :is(.discovery-hero, .community-hero, .contest-hero, .audio-hero, .writer-hero, .tag-hub-hero) :is(h1, h2, h3, h4) {
+  color: var(--ws-hero-ink) !important;
+  -webkit-text-fill-color: var(--ws-hero-ink) !important;
+}
+:root:not([data-theme="dark"]) body #root .main :is(.discovery-hero, .community-hero, .contest-hero, .audio-hero, .writer-hero, .tag-hub-hero) :is(p, small, .meta, .subtitle) {
+  color: var(--ws-hero-muted) !important;
+  -webkit-text-fill-color: var(--ws-hero-muted) !important;
+}
+
+/* Rating badge with its own light-mode background override: keep it dark so
+   the number and star stay readable on any cover. */
+:root body #root .main.main.main :is(.story-home-card-rail, .story-detail-recommendation-grid, .recommendations-shelf, .story-review-recommendation-track) .book-rating-badge,
+:root body #root .main.main.main :is(.story-home-card-rail, .story-detail-recommendation-grid, .recommendations-shelf, .story-review-recommendation-track) .home-story-card-slot .book-cover-wrap .book-rating-badge {
+  border-color: rgba(255, 255, 255, .28) !important;
+  background: var(--ws-badge-bg) !important;
+  color: var(--ws-badge-ink) !important;
+  -webkit-text-fill-color: var(--ws-badge-ink) !important;
+}
+:root body #root .main.main.main :is(.story-home-card-rail, .story-detail-recommendation-grid, .recommendations-shelf, .story-review-recommendation-track) .book-rating-badge .rating-star {
+  color: var(--ws-star-dark) !important;
+  -webkit-text-fill-color: var(--ws-star-dark) !important;
+}
+:root body #root .main.main.main :is(.story-home-card-rail, .story-detail-recommendation-grid, .recommendations-shelf, .story-review-recommendation-track) .book-rating-badge .rating-num {
+  color: var(--ws-badge-ink) !important;
+  -webkit-text-fill-color: var(--ws-badge-ink) !important;
+}
+
+/* Recommendation "Browse all" arrow stays white on the brand pill. */
+:root body #root .main .story-detail-recommendations > .story-detail-recommendation-heading > a :is(span, strong, small) {
+  color: var(--ws-hero-ink) !important;
+  -webkit-text-fill-color: var(--ws-hero-ink) !important;
+}
+
+/* Decorative sparkle inherits the eyebrow colour; empty-state mark uses token. */
+:root body #root .main .story-review-eyebrow > span {
+  color: inherit !important;
+  -webkit-text-fill-color: inherit !important;
+}
+:root:not([data-theme="dark"]) body #root .main .story-reviews-page .story-review-empty-mark {
+  color: var(--ws-star) !important;
+  -webkit-text-fill-color: var(--ws-star) !important;
+}
+
+/* Scoped legacy token blocks (guest home, search, profile) follow the single
+   token palette instead of their old purple/off-white overrides. */
+:root body #root .main .home-page--guest,
+:root body #root .main .home-page {
+  --site-bg: var(--ws-bg);
+  --site-nav: var(--ws-nav);
+  --site-surface: var(--ws-surface);
+  --site-card: var(--ws-card);
+  --site-raised: var(--ws-raised);
+  --site-field: var(--ws-surface);
+  --site-line: var(--ws-line);
+  --site-ink: var(--ws-ink);
+  --site-muted: var(--ws-muted);
+  --site-faint: var(--ws-faint);
+  --site-brand: var(--ws-brand);
+  --site-brand-strong: var(--ws-brand-strong);
+  --site-brand-light: var(--ws-brand-strong);
+  --site-highlight: var(--ws-star);
+  --star: var(--ws-star);
+  --bg: var(--ws-bg);
+  --bg-soft: var(--ws-surface);
+  --bg-elevated: var(--ws-raised);
+  --bg-card: var(--ws-card);
+  --border: var(--ws-line);
+  --text: var(--ws-ink);
+  --text-muted: var(--ws-muted);
+  --text-faint: var(--ws-faint);
+  --brand: var(--ws-brand);
+  --brand-hover: var(--ws-brand-strong);
+  --brand-deep: var(--ws-brand-strong);
+}
+:root body #root .main .profile-page {
+  --site-bg: var(--ws-bg);
+  --site-surface: var(--ws-surface);
+  --site-card: var(--ws-card);
+  --site-raised: var(--ws-raised);
+  --site-line: var(--ws-line);
+  --site-ink: var(--ws-ink);
+  --site-muted: var(--ws-muted);
+  --site-faint: var(--ws-faint);
+  --site-brand: var(--ws-brand);
+  --site-brand-strong: var(--ws-brand-strong);
+  --site-brand-light: var(--ws-brand-strong);
+  --site-highlight: var(--ws-star);
+}
+
+/* Search scope active tab in dark mode uses the dark on-brand ink. */
+:root[data-theme="dark"] body #root .main .home-page--searching .search-scope-tabs button.active {
+  color: var(--ws-on-brand) !important;
+  -webkit-text-fill-color: var(--ws-on-brand) !important;
+}
+
+/* Chapter/reader loading + generic page text follows the active mode. */
+:root body #root .main .container.page {
+  color: var(--ws-ink) !important;
+  background: var(--ws-bg) !important;
+}
+
+/* Every rating badge (all rails/pages) uses the dark badge chip. */
+:root body #root .main.main.main.main.main .book-rating-badge {
+  border-color: rgba(255, 255, 255, .28) !important;
+  background: var(--ws-badge-bg) !important;
+  color: var(--ws-badge-ink) !important;
+  -webkit-text-fill-color: var(--ws-badge-ink) !important;
+}
+:root body #root .main.main.main.main.main .book-rating-badge .rating-star {
+  color: var(--ws-star-dark) !important;
+  -webkit-text-fill-color: var(--ws-star-dark) !important;
+}
+:root body #root .main.main.main.main.main .book-rating-badge .rating-num {
+  color: var(--ws-badge-ink) !important;
+  -webkit-text-fill-color: var(--ws-badge-ink) !important;
+}
+
+/* Write form required markers in dark mode. */
+:root[data-theme="dark"] body #root .main.main .story-setup-field-grid .form-label.form-label > span {
+  color: var(--ws-brand-strong) !important;
+  -webkit-text-fill-color: var(--ws-brand-strong) !important;
+}
+
+/* Active profile/library tab in dark mode uses dark on-brand ink. */
+:root[data-theme="dark"] body #root .main .profile-page .profile-tabs .profile-tab.active,
+:root[data-theme="dark"] body #root .main .library-page .library-tabs .profile-tab.active {
+  color: var(--ws-on-brand) !important;
+  -webkit-text-fill-color: var(--ws-on-brand) !important;
+}
+
+/* Badge override that also covers the YouMayAlsoLike shelf rendered outside
+   the .main wrapper (chapter/reviews pages). */
+:root body #root#root .book-rating-badge {
+  border-color: rgba(255, 255, 255, .28) !important;
+  background: var(--ws-badge-bg) !important;
+  color: var(--ws-badge-ink) !important;
+  -webkit-text-fill-color: var(--ws-badge-ink) !important;
+}
+:root body #root#root .book-rating-badge .rating-star {
+  color: var(--ws-star-dark) !important;
+  -webkit-text-fill-color: var(--ws-star-dark) !important;
+}
+:root body #root#root .book-rating-badge .rating-num {
+  color: var(--ws-badge-ink) !important;
+  -webkit-text-fill-color: var(--ws-badge-ink) !important;
+}

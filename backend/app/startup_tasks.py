@@ -25,6 +25,7 @@ STARTUP_SQL_ALLOWLIST = frozenset({
     "04_reco_model_tables.sql",
     "05_home_hero_story_id.sql",
     "06_recommendation_exposures.sql",
+    "fix_restore_seed_catalog.sql",
     "fix_stale_cover_paths.sql",
 })
 
